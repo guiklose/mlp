@@ -1,5 +1,8 @@
 import numpy as np
 
+weights = {}
+
+
 # Coleta informações da arquitetura da rede
 def build_network():
   print("Neural Network Configuration\n")
@@ -32,9 +35,21 @@ def build_network():
 
 
 # Carrega parâmetros da rede
-def initialize(layer_architecture):
+def start_random_weights(layer_architecture):
   for layer in layer_architecture:
-    print(f"Layer {layer['layer']}: {layer['neuron_count']} neurons | Activation: {layer['activation_func']} | Cost: {layer['cost_func']}")
+    layer_index = layer['layer'] - 1
+
+    print('layer_index: ', layer_index)
+
+    input_size = layer_architecture[layer_index - 1]['neuron_count']
+    output_size = layer_architecture[layer_index]['neuron_count']
+
+    # Instanciar pesos e bias aleatorias para salvar para uso futuro
+    weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size)  * 0.01
+    weights[f"bias_camada{layer_index + 1}"] = np.zeros((output_size, 1))
+
+  print('params: ', weights)
+
 
 layer_architecture = build_network()
-initialize(layer_architecture)
+start_random_weights(layer_architecture)
