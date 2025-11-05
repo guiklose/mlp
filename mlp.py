@@ -51,5 +51,20 @@ def start_random_weights(layer_architecture):
   print('params: ', weights)
 
 
+# Função Z
+def Z(local_weights, local_bias, output_from_prev_layer):
+  result = np.dot(local_weights, output_from_prev_layer) + local_bias
+  return result
+
+
+# Usar Z e Função de ativação no neuronio para feedforward (esse nome pode melhorar lol)
+def matrix_multiply(output_from_prev_layer, activation_function):
+  print('output_from_prev_layer: ', output_from_prev_layer)
+  print('activation_function: ', activation_function)
+
+  pass
+
+
+
 layer_architecture = build_network()
 start_random_weights(layer_architecture)
