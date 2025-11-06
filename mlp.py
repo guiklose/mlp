@@ -104,13 +104,13 @@ print('cache: ', cache)
 def relu(z):
   return np.maximum(0.0, z)
 
-def relu_derivative(x):
+def derivative_relu(x):
   return (x > 0.0).astype(float)
 
 #Unidade Linear Retificada com Vazamento, Evita que neuronios Morram
 def leaky_relu(z, alpha=0.01):
     return np.where(z > 0, z, alpha * z)
-def leaky_relu_derivative(x, alpha=0.01):
+def derivative_leaky_relu(x, alpha=0.01):
   dz = np.ones_like(x)
   dz[z < 0] = alpha
   return dz
@@ -120,7 +120,7 @@ def sigmoid(z):
   z = np.clip(z, -500, 500)  # Limita valores extremos p/ evitar overflow
   return 1.0 / (1.0 + np.exp(-z))
 
-def sigmoid_derivative(x):
+def derivative_sigmoid(x):
   s = sigmoid(x)
   return s * (1.0 - s)
 
@@ -129,7 +129,7 @@ def sigmoid_derivative(x):
 def tanh(z):
     return np.tanh(z)
 
-def tanh_derivative(x):
+def derivative_tanh(x):
   t = np.tanh(x)
   return 1.0 - t ** 2
 
@@ -138,19 +138,19 @@ def tanh_derivative(x):
 def elu(z, alpha=1.0):
   return np.where(z >= 0, z, alpha * (np.exp(z) - 1))
 
-def elu_derivative(x, alpha=1.0):
+def derivative_elu(x, alpha=1.0):
   return np.where(x >= 0, 1, alpha * np.exp(x))
 
 #ajusta a entrada com a sigmoid
 def swish(z):
   return z * sigmoid(z)
 
-def swish_derivative(x):
+def derivative_swish(x):
   s = sigmoid(x)
   return s + x * s * (1 - s)
 
 
-def linear_derivative(x):
+def derivative_linear(x):
   return np.ones_like(x)
 
 def softmax(z):
