@@ -4,33 +4,60 @@ weights = {}
 bias = {}
 
 
+# Mapeamento de funções de ativação possíveis
+activation_options = {
+  "1": { 'name': 'relu', 'exec_func': relu },
+  "2": { 'name': 'leaky_relu', 'exec_func': leaky_relu },
+  "3": { 'name': 'sigmoid', 'exec_func': sigmoid },
+  "4": { 'name': 'tanh', 'exec_func': tanh },
+  "5": { 'name': 'elu', 'exec_func': elu },
+  "6": { 'name': 'swish', 'exec_func': swish },
+  "7": { 'name': 'identity', 'exec_func': identity },
+}
+
+
 # Coleta informações da arquitetura da rede
 def build_network():
     print("Neural Network Configuration\n")
     num_layers = int(input("Número de Camadas?\n"))
     layer_architecture = []
 
+    print("\nFunções de Ativação Disponíveis:")
+
+    for key, info in activation_options.items():
+        print(f"{key}. {info['name']}")
+
     for i in range(num_layers):
-        print(f"Especifique a Camada {i + 1}")
-        neuron_count = int(input("Neuronios na camada: \n"))
+        print(f"\n--- Camada {i+1} ---")
+        neuron_count = int(input("Número de neurônios: "))
 
-        activation_func = input("Função de Ativação?\n").strip().lower()
+        # Força o usuário a escolher uma função de ativação válida
+        while True:
+            choice = input("Escolha a função de ativação (1-7): ").strip()
+            if choice in activation_options:
+                activation_func = activation_options[choice]['exec_func']
+            else:
+                print("⚠️ Escolha inválida! Selecione um número entre 1 e 7.")
+                continue
 
-        if i == num_layers - 1:
-            cost_func = input("Função de Custo?\n").strip().lower()
-        else:
-            cost_func = None
+            # Só a última camada pede a função de custo
+            if i == num_layers - 1:
+                cost_func = input("Função de Custo? ").strip().lower()
+            else:
+                cost_func = None
 
-        layer_architecture.append({
-            "layer": i + 1,
-            "neuron_count": neuron_count,
-            "activation_func": activation_func,
-            "cost_func": cost_func
-        })
+            layer_architecture.append({
+              "layer": i + 1,
+              "neuron_count": neuron_count,
+              "activation_func": activation_func,
+              "cost_func": cost_func
+            })
 
-    print("Rede Neural: \n")
+            break
+
+    print("\nRede Neural Configurada\n")
     for layer in layer_architecture:
-        print(layer)
+      print(layer)
 
     return layer_architecture
 
