@@ -169,7 +169,7 @@ def Z(local_weights, local_bias, local_attributes):
 
 
 # Usar Z e Função de ativação no neuronio para feedforward (esse nome pode melhorar lol)
-def feedforward(attributes, weights, biases, activation_function):
+def feedforward(attributes, weights, biases, layer_architecture):
     # Carrega nova saída de attributos para a próxima layer.
     y = attributes
 
@@ -177,12 +177,13 @@ def feedforward(attributes, weights, biases, activation_function):
 
     for l in range(1, len(weights) + 1):
         print(f"Layer {l} → W{weights[f'pesos_camada{l}'].shape}, b{bias[f'bias_camada{l}'].shape}")
-        print('weights[l]: ', weights[f"pesos_camada{l}"])
-        print('biases[l]: ', biases[f"bias_camada{l}"])
+        print(f'weights[{l}]: ', weights[f"pesos_camada{l}"])
+        print(f'biases[{l}]: ', biases[f"bias_camada{l}"])
         print('attributes: ', attributes)
+        print(f'Function for layer {l}: ', layer_architecture[l - 1]['activation_func'])
 
         sum = Z(weights[f"pesos_camada{l}"], biases[f"bias_camada{l}"], y)
-        y = activation_function(sum)
+        y = layer_architecture[l - 1]['activation_func'](sum)
         cache[f"Z{l}"] = sum
         cache[f"A{l}"] = y
 
@@ -191,7 +192,7 @@ def feedforward(attributes, weights, biases, activation_function):
 
 layer_architecture = build_network()
 start_random_weights(layer_architecture, 3)
-prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, identity)
+prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, layer_architecture)
 
 print('prediction: ', prediction)
 print('cache: ', cache)
