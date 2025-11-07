@@ -4,6 +4,83 @@ weights = {}
 bias = {}
 
 
+# Funcoes de Ativacao
+
+
+# Unidade Linear Retificada
+def relu(z):
+    return np.maximum(0.0, z)
+
+
+def derivative_relu(x):
+    return (x > 0.0).astype(float)
+
+
+# Unidade Linear Retificada com Vazamento, Evita que neuronios Morram
+def leaky_relu(z, alpha=0.01):
+    return np.where(z > 0, z, alpha * z)
+
+
+def derivative_leaky_relu(x, alpha=0.01):
+    dz = np.ones_like(x)
+    dz[x < 0] = alpha
+    return dz
+
+
+# Logistica
+def sigmoid(z):
+    z = np.clip(z, -200, 200)  # Limita valores extremos p/ evitar overflow
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+def derivative_sigmoid(x):
+    s = sigmoid(x)
+    return s * (1.0 - s)
+
+
+# tangente Hiperbolica
+def tanh(z):
+    return np.tanh(z)
+
+
+def derivative_tanh(x):
+    t = np.tanh(x)
+    return 1.0 - t ** 2
+
+
+# Exponential Linear Unit similar ao Relu mas mantem negativos uteis
+def elu(z, alpha=1.0):
+    return np.where(z >= 0, z, alpha * (np.exp(z) - 1))
+
+
+def derivative_elu(x, alpha=1.0):
+    return np.where(x >= 0, 1, alpha * np.exp(x))
+
+
+# ajusta a entrada com a sigmoid
+def swish(z):
+    return z * sigmoid(z)
+
+
+def derivative_swish(x):
+    s = sigmoid(x)
+    return s + x * s * (1 - s)
+
+
+def derivative_linear(x):
+    return np.ones_like(x)
+
+
+def softmax(z):
+    exp_z = np.exp(z - np.max(z, axis=1, keepdims=True))  # Para evitar overflow
+    return exp_z / np.sum(exp_z, axis=1, keepdims=True)
+
+
+# Função Identidade
+def identity(Z):
+    return Z
+
+
 # Mapeamento de funções de ativação possíveis
 activation_options = {
   "1": { 'name': 'relu', 'exec_func': relu },
@@ -91,11 +168,6 @@ def Z(local_weights, local_bias, local_attributes):
     return result
 
 
-# Função Identidade
-def identity(Z):
-    return Z
-
-
 # Usar Z e Função de ativação no neuronio para feedforward (esse nome pode melhorar lol)
 def feedforward(attributes, weights, biases, activation_function):
     # Carrega nova saída de attributos para a próxima layer.
@@ -123,75 +195,3 @@ prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, identity)
 
 print('prediction: ', prediction)
 print('cache: ', cache)
-
-
-# Funcoes de Ativacao
-
-
-# Unidade Linear Retificada
-def relu(z):
-    return np.maximum(0.0, z)
-
-
-def derivative_relu(x):
-    return (x > 0.0).astype(float)
-
-
-# Unidade Linear Retificada com Vazamento, Evita que neuronios Morram
-def leaky_relu(z, alpha=0.01):
-    return np.where(z > 0, z, alpha * z)
-
-
-def derivative_leaky_relu(x, alpha=0.01):
-    dz = np.ones_like(x)
-    dz[x < 0] = alpha
-    return dz
-
-
-# Logistica
-def sigmoid(z):
-    z = np.clip(z, -200, 200)  # Limita valores extremos p/ evitar overflow
-    return 1.0 / (1.0 + np.exp(-z))
-
-
-def derivative_sigmoid(x):
-    s = sigmoid(x)
-    return s * (1.0 - s)
-
-
-# tangente Hiperbolica
-def tanh(z):
-    return np.tanh(z)
-
-
-def derivative_tanh(x):
-    t = np.tanh(x)
-    return 1.0 - t ** 2
-
-
-# Exponential Linear Unit similar ao Relu mas mantem negativos uteis
-def elu(z, alpha=1.0):
-    return np.where(z >= 0, z, alpha * (np.exp(z) - 1))
-
-
-def derivative_elu(x, alpha=1.0):
-    return np.where(x >= 0, 1, alpha * np.exp(x))
-
-
-# ajusta a entrada com a sigmoid
-def swish(z):
-    return z * sigmoid(z)
-
-
-def derivative_swish(x):
-    s = sigmoid(x)
-    return s + x * s * (1 - s)
-
-
-def derivative_linear(x):
-    return np.ones_like(x)
-
-
-def softmax(z):
-    exp_z = np.exp(z - np.max(z, axis=1, keepdims=True))  # Para evitar overflow
-    return exp_z / np.sum(exp_z, axis=1, keepdims=True)
