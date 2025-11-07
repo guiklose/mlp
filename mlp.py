@@ -3,90 +3,91 @@ import numpy as np
 weights = {}
 bias = {}
 
+
 # Coleta informações da arquitetura da rede
 def build_network():
-  print("Neural Network Configuration\n")
-  num_layers = int(input("Número de Camadas?\n"))
-  layer_architecture = []
+    print("Neural Network Configuration\n")
+    num_layers = int(input("Número de Camadas?\n"))
+    layer_architecture = []
 
-  for i in range(num_layers):
-    print(f"Especifique a Camada {i+1}")
-    neuron_count = int(input("Neuronios na camada: \n"))
+    for i in range(num_layers):
+        print(f"Especifique a Camada {i + 1}")
+        neuron_count = int(input("Neuronios na camada: \n"))
 
-    activation_func = input("Função de Ativação?\n").strip().lower()
+        activation_func = input("Função de Ativação?\n").strip().lower()
 
-    if i == num_layers - 1:
-      cost_func = input("Função de Custo?\n").strip().lower()
-    else:
-      cost_func = None
+        if i == num_layers - 1:
+            cost_func = input("Função de Custo?\n").strip().lower()
+        else:
+            cost_func = None
 
-    layer_architecture.append({
-      "layer": i + 1,
-      "neuron_count": neuron_count,
-      "activation_func": activation_func,
-      "cost_func": cost_func
-    })
+        layer_architecture.append({
+            "layer": i + 1,
+            "neuron_count": neuron_count,
+            "activation_func": activation_func,
+            "cost_func": cost_func
+        })
 
-  print("Rede Neural: \n")
-  for layer in layer_architecture:
-    print(layer)
+    print("Rede Neural: \n")
+    for layer in layer_architecture:
+        print(layer)
 
-  return layer_architecture
+    return layer_architecture
 
 
 # Carrega parâmetros da rede
 def start_random_weights(layer_architecture, input_size):
-  for layer in layer_architecture:
-    layer_index = layer['layer'] - 1
+    for layer in layer_architecture:
+        layer_index = layer['layer'] - 1
 
-    print('layer_index: ', layer_index)
+        print('layer_index: ', layer_index)
 
-    # If it's the first layer, use the provided input size
-    if layer_index == 0:
-      input_size = input_size
-    else:
-      input_size = layer_architecture[layer_index - 1]['neuron_count']
+        # If it's the first layer, use the provided input size
+        if layer_index == 0:
+            input_size = input_size
+        else:
+            input_size = layer_architecture[layer_index - 1]['neuron_count']
 
-    output_size = layer_architecture[layer_index]['neuron_count']
+        output_size = layer_architecture[layer_index]['neuron_count']
 
-    # Instanciar pesos e bias aleatorias para salvar para uso futuro
-    weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * 0.01
-    bias[f"bias_camada{layer_index + 1}"] = np.zeros((output_size, 1))
+        # Instanciar pesos e bias aleatorias para salvar para uso futuro
+        weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * 0.01
+        bias[f"bias_camada{layer_index + 1}"] = np.zeros((output_size, 1))
 
-  print('weights: ', weights)
-  print('bias: ', bias)
+    print('weights: ', weights)
+    print('bias: ', bias)
 
 
 # Função Z
 def Z(local_weights, local_bias, local_attributes):
-  result = np.dot(local_weights, local_attributes) + local_bias
-  return result
+    result = np.dot(local_weights, local_attributes) + local_bias
+    return result
+
 
 # Função Identidade
 def identity(Z):
-  return Z
+    return Z
 
 
 # Usar Z e Função de ativação no neuronio para feedforward (esse nome pode melhorar lol)
 def feedforward(attributes, weights, biases, activation_function):
-  # Carrega nova saída de attributos para a próxima layer.
-  y = attributes
+    # Carrega nova saída de attributos para a próxima layer.
+    y = attributes
 
-  cache = {"A0": attributes}
+    cache = {"A0": attributes}
 
-  for l in range(1, len(weights) + 1):
-    print(f"Layer {l} → W{weights[f'pesos_camada{l}'].shape}, b{bias[f'bias_camada{l}'].shape}")
-    print('weights[l]: ', weights[f"pesos_camada{l}"])
-    print('biases[l]: ', biases[f"bias_camada{l}"])
-    print('attributes: ', attributes)
+    for l in range(1, len(weights) + 1):
+        print(f"Layer {l} → W{weights[f'pesos_camada{l}'].shape}, b{bias[f'bias_camada{l}'].shape}")
+        print('weights[l]: ', weights[f"pesos_camada{l}"])
+        print('biases[l]: ', biases[f"bias_camada{l}"])
+        print('attributes: ', attributes)
 
-    sum = Z(weights[f"pesos_camada{l}"], biases[f"bias_camada{l}"], y)
-    y = activation_function(sum)
-    cache[f"Z{l}"] = sum
-    cache[f"A{l}"] = y
+        sum = Z(weights[f"pesos_camada{l}"], biases[f"bias_camada{l}"], y)
+        y = activation_function(sum)
+        cache[f"Z{l}"] = sum
+        cache[f"A{l}"] = y
 
-  return y, cache
-
+    return y, cache
 
 
 layer_architecture = build_network()
@@ -97,63 +98,73 @@ print('prediction: ', prediction)
 print('cache: ', cache)
 
 
-#Funcoes de Ativacao
+# Funcoes de Ativacao
 
 
-#Unidade Linear Retificada
+# Unidade Linear Retificada
 def relu(z):
-  return np.maximum(0.0, z)
+    return np.maximum(0.0, z)
+
 
 def derivative_relu(x):
-  return (x > 0.0).astype(float)
+    return (x > 0.0).astype(float)
 
-#Unidade Linear Retificada com Vazamento, Evita que neuronios Morram
+
+# Unidade Linear Retificada com Vazamento, Evita que neuronios Morram
 def leaky_relu(z, alpha=0.01):
     return np.where(z > 0, z, alpha * z)
-def derivative_leaky_relu(x, alpha=0.01):
-  dz = np.ones_like(x)
-  dz[z < 0] = alpha
-  return dz
 
-#Logistica
+
+def derivative_leaky_relu(x, alpha=0.01):
+    dz = np.ones_like(x)
+    dz[x < 0] = alpha
+    return dz
+
+
+# Logistica
 def sigmoid(z):
-  z = np.clip(z, -500, 500)  # Limita valores extremos p/ evitar overflow
-  return 1.0 / (1.0 + np.exp(-z))
+    z = np.clip(z, -200, 200)  # Limita valores extremos p/ evitar overflow
+    return 1.0 / (1.0 + np.exp(-z))
+
 
 def derivative_sigmoid(x):
-  s = sigmoid(x)
-  return s * (1.0 - s)
+    s = sigmoid(x)
+    return s * (1.0 - s)
 
 
-#tangente Hiperbolica
+# tangente Hiperbolica
 def tanh(z):
     return np.tanh(z)
 
+
 def derivative_tanh(x):
-  t = np.tanh(x)
-  return 1.0 - t ** 2
+    t = np.tanh(x)
+    return 1.0 - t ** 2
 
 
 # Exponential Linear Unit similar ao Relu mas mantem negativos uteis
 def elu(z, alpha=1.0):
-  return np.where(z >= 0, z, alpha * (np.exp(z) - 1))
+    return np.where(z >= 0, z, alpha * (np.exp(z) - 1))
+
 
 def derivative_elu(x, alpha=1.0):
-  return np.where(x >= 0, 1, alpha * np.exp(x))
+    return np.where(x >= 0, 1, alpha * np.exp(x))
 
-#ajusta a entrada com a sigmoid
+
+# ajusta a entrada com a sigmoid
 def swish(z):
-  return z * sigmoid(z)
+    return z * sigmoid(z)
+
 
 def derivative_swish(x):
-  s = sigmoid(x)
-  return s + x * s * (1 - s)
+    s = sigmoid(x)
+    return s + x * s * (1 - s)
 
 
 def derivative_linear(x):
-  return np.ones_like(x)
+    return np.ones_like(x)
+
 
 def softmax(z):
-  exp_z = np.exp(z - np.max(z, axis=1, keepdims=True))  # Para evitar overflow
-  return exp_z / np.sum(exp_z, axis=1, keepdims=True)
-
+    exp_z = np.exp(z - np.max(z, axis=1, keepdims=True))  # Para evitar overflow
+    return exp_z / np.sum(exp_z, axis=1, keepdims=True)
