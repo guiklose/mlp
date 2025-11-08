@@ -80,6 +80,52 @@ def softmax(z):
 def identity(Z):
     return Z
 
+# FUNÇÕES DE CUSTO
+
+# Erro Quadrático Médio
+def mean_squared_error(y_true, y_pred):
+    return np.mean((y_true - y_pred) ** 2)
+
+def mse_derivative(y_true, y_pred):
+    return 2 * (y_pred - y_true) / y_true.size
+
+# Entropia Cruzada Binária
+def binary_crossentropy(y_true, y_pred):
+    epsilon = 1e-15  # Evita log(0)
+    y_pred = np.clip(y_pred, epsilon, 1 - epsilon)
+    return -np.mean(y_true * np.log(y_pred) + (1 - y_true) * np.log(1 - y_pred))
+
+def binary_crossentropy_derivative(y_true, y_pred):
+    epsilon = 1e-15
+    y_pred = np.clip(y_pred, epsilon, 1 - epsilon)
+    return -(y_true / y_pred - (1 - y_true) / (1 - y_pred)) / y_true.size
+
+def categorical_crossentropy(y_true, y_pred):
+    """Entropia Cruzada Categórica"""
+    epsilon = 1e-15
+    y_pred = np.clip(y_pred, epsilon, 1 - epsilon)
+    return -np.sum(y_true * np.log(y_pred))
+
+def categorical_crossentropy_derivative(y_true, y_pred):
+    """Derivada da Entropia Cruzada Categórica (com softmax)"""
+    # Quando usa softmax + categorical crossentropy, a derivada simplifica para:
+    return y_pred - y_true
+
+# Mapeamento de funções de custo
+cost_functions = {
+    'mse': {
+        'loss': mean_squared_error,
+        'derivative': mse_derivative
+    },
+    'binary_crossentropy': {
+        'loss': binary_crossentropy,
+        'derivative': binary_crossentropy_derivative
+    },
+    'categorical_crossentropy': {
+        'loss': categorical_crossentropy,
+        'derivative': categorical_crossentropy_derivative
+    }
+}
 
 # Mapeamento de funções de ativação possíveis
 activation_options = {
@@ -157,6 +203,8 @@ def start_random_weights(layer_architecture, input_size):
         # Instanciar pesos e bias aleatorias para salvar para uso futuro
         weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * 0.01
         bias[f"bias_camada{layer_index + 1}"] = np.zeros((output_size, 1))
+       # Para ReLU, use:
+       # #weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * np.sqrt(2.0 / input_size)
 
     print('weights: ', weights)
     print('bias: ', bias)
@@ -189,10 +237,108 @@ def feedforward(attributes, weights, biases, layer_architecture):
 
     return y, cache
 
+def backward(cache, weights, bias, layer_architecture, y_true, y_pred, cost_derivative):
+    """
+    Calcula os gradientes usando backpropagation
+    Args:
+        cache: dicionário com Z e A de cada camada (do feedforward)
+        weights: dicionário com pesos de cada camada
+        bias: dicionário com bias de cada camada
+        layer_architecture: lista com configuração das camadas
+        y_true: valor real/esperado
+        y_pred: predição da rede
+        cost_derivative: função derivada do custo
+    Returns:
+        grads: dicionário com gradientes dW e db de cada camada
+    """
+    grads = {}
+    L = len(layer_architecture)  # Número total de camadas
+    
+    # Garantir que y_true e y_pred sejam matrizes coluna
+    if y_true.ndim == 1:
+        y_true = y_true.reshape(-1, 1)
+    if y_pred.ndim == 1:
+        y_pred = y_pred.reshape(-1, 1)
+    # 1. ERRO NA CAMADA DE SAÍDA
+
+    # Derivada da função de custo
+    dE_dA = cost_derivative(y_true, y_pred)  # Shape: (output_size, 1)
+    
+    # Pegar a função de ativação da última camada
+    output_activation = layer_architecture[L - 1]['activation_func']
+    
+    # Derivada da ativação da última camada
+    Z_output = cache[f"Z{L}"]
+    dA_dZ = get_activation_derivative(output_activation, Z_output)
+    
+    # Erro na última camada (combinando custo + ativação)
+    dE_dZ = dE_dA * dA_dZ  # Shape: (output_size, 1)
+    # 2. BACKPROPAGATION CAMADA POR CAMADA
+
+    for l in reversed(range(1, L + 1)):
+        # Ativação da camada anterior
+        A_prev = cache[f"A{l-1}"]  # Shape: (input_size, 1)
+        # 2.1 GRADIENTES DOS PESOS E BIAS
+
+        # dE/dW = dE/dZ @ A_prev^T
+        grads[f"dW{l}"] = np.dot(dE_dZ, A_prev.T)  # Shape: (n_neurons, n_inputs)
+    
+        # dE/db = sum(dE/dZ) - soma ao longo dos exemplos (se batch)
+        grads[f"db{l}"] = np.sum(dE_dZ, axis=1, keepdims=True)  
+        # Shape: (n_neurons, 1)
+        
+        # 2.2 PROPAGAR ERRO PARA CAMADA ANTERIOR
+
+        if l > 1:  # Não precisa calcular para a camada de entrada
+            # dE/dA_prev = W^T @ dE/dZ
+            W = weights[f"pesos_camada{l}"]
+            dE_dA_prev = np.dot(W.T, dE_dZ)  # Shape: (n_inputs, 1)
+            
+            # Derivada da ativação da camada anterior
+            Z_prev = cache[f"Z{l-1}"]
+            activation_prev = layer_architecture[l - 2]['activation_func']
+            dA_dZ_prev = get_activation_derivative(activation_prev, Z_prev)
+            
+            # Erro para próxima iteração
+            dE_dZ = dE_dA_prev * dA_dZ_prev  # Shape: (n_inputs, 1)
+    
+    return grads
+
+
+def get_activation_derivative(activation_func, Z):
+    """
+    Retorna a derivada da função de ativação aplicada em Z
+
+    Args:
+        activation_func: função de ativação
+        Z: valores de entrada da função de ativação
+
+    Returns:
+        derivada: valores da derivada
+    """
+    func_name = activation_func.__name__
+
+    derivative_map = {
+        'relu': derivative_relu,
+        'leaky_relu': derivative_leaky_relu,
+        'sigmoid': derivative_sigmoid,
+        'tanh': derivative_tanh,
+        'elu': derivative_elu,
+        'swish': derivative_swish,
+        'identity': derivative_linear,
+        'softmax': lambda x: np.ones_like(x)  # Tratamento especial para softmax
+    }
+
+    if func_name in derivative_map:
+        return derivative_map[func_name](Z)
+    else:
+        raise ValueError(f"Derivada não encontrada para função: {func_name}")
 
 layer_architecture = build_network()
 start_random_weights(layer_architecture, 3)
-prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, layer_architecture)
-
+# matrizcoluna -> correção para corrigir o calculo de matriz
+# prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, layer_architecture)
+matriz = np.array([[0.1], [0.2], [0.3]])
+prediction, cache = feedforward(matriz, weights, bias, layer_architecture)
 print('prediction: ', prediction)
 print('cache: ', cache)
