@@ -1,12 +1,8 @@
 import numpy as np
-
-weights = {}
-bias = {}
+import matplotlib.pyplot as plt
 
 
 # Funcoes de Ativacao
-
-
 # Unidade Linear Retificada
 def relu(z):
     return np.maximum(0.0, z)
@@ -15,17 +11,14 @@ def relu(z):
 def derivative_relu(x):
     return (x > 0.0).astype(float)
 
-
 # Unidade Linear Retificada com Vazamento, Evita que neuronios Morram
 def leaky_relu(z, alpha=0.01):
     return np.where(z > 0, z, alpha * z)
-
 
 def derivative_leaky_relu(x, alpha=0.01):
     dz = np.ones_like(x)
     dz[x < 0] = alpha
     return dz
-
 
 # Logistica
 def sigmoid(z):
@@ -80,8 +73,7 @@ def softmax(z):
 def identity(Z):
     return Z
 
-# FUNÇÕES DE CUSTO
-
+# FUNÇÕES DE CUSTO #
 # Erro Quadrático Médio
 def mean_squared_error(y_true, y_pred):
     return np.mean((y_true - y_pred) ** 2)
@@ -224,11 +216,11 @@ def feedforward(attributes, weights, biases, layer_architecture):
     cache = {"A0": attributes}
 
     for l in range(1, len(weights) + 1):
-        print(f"Layer {l} → W{weights[f'pesos_camada{l}'].shape}, b{bias[f'bias_camada{l}'].shape}")
-        print(f'weights[{l}]: ', weights[f"pesos_camada{l}"])
-        print(f'biases[{l}]: ', biases[f"bias_camada{l}"])
-        print('attributes: ', attributes)
-        print(f'Function for layer {l}: ', layer_architecture[l - 1]['activation_func'])
+        # print(f"Layer {l} → W{weights[f'pesos_camada{l}'].shape}, b{bias[f'bias_camada{l}'].shape}")
+        # print(f'weights[{l}]: ', weights[f"pesos_camada{l}"])
+        # print(f'biases[{l}]: ', biases[f"bias_camada{l}"])
+        # print('attributes: ', attributes)
+        # print(f'Function for layer {l}: ', layer_architecture[l - 1]['activation_func'])
 
         sum = Z(weights[f"pesos_camada{l}"], biases[f"bias_camada{l}"], y)
         y = layer_architecture[l - 1]['activation_func'](sum)
@@ -237,7 +229,7 @@ def feedforward(attributes, weights, biases, layer_architecture):
 
     return y, cache
 
-def backward(cache, weights, bias, layer_architecture, y_true, y_pred, cost_derivative):
+def backpropagation(cache, weights, bias, layer_architecture, y_true, y_pred, cost_derivative):
     """
     Calcula os gradientes usando backpropagation
     Args:
@@ -249,70 +241,77 @@ def backward(cache, weights, bias, layer_architecture, y_true, y_pred, cost_deri
         y_pred: predição da rede
         cost_derivative: função derivada do custo
     Returns:
-        grads: dicionário com gradientes dW e db de cada camada
+        grads: dicionário com gradientes dW e dbias de cada camada
     """
     grads = {}
-    L = len(layer_architecture)  # Número total de camadas
-    
+    num_layer = len(layer_architecture)  # Número total de camadas
+
     # Garantir que y_true e y_pred sejam matrizes coluna
     if y_true.ndim == 1:
         y_true = y_true.reshape(-1, 1)
     if y_pred.ndim == 1:
         y_pred = y_pred.reshape(-1, 1)
-    # 1. ERRO NA CAMADA DE SAÍDA
 
+    # Inicio: ERRO NA CAMADA DE SAÍDA
     # Derivada da função de custo
-    dE_dA = cost_derivative(y_true, y_pred)  # Shape: (output_size, 1)
-    
+    dE_dA = cost_derivative(y_true, y_pred)
+
     # Pegar a função de ativação da última camada
-    output_activation = layer_architecture[L - 1]['activation_func']
-    
+    output_activation = layer_architecture[num_layer - 1]['activation_func']
+
     # Derivada da ativação da última camada
-    Z_output = cache[f"Z{L}"]
+    Z_output = cache[f"Z{num_layer}"]
     dA_dZ = get_activation_derivative(output_activation, Z_output)
-    
+
     # Erro na última camada (combinando custo + ativação)
-    dE_dZ = dE_dA * dA_dZ  # Shape: (output_size, 1)
+    dE_dZ = dE_dA * dA_dZ
+
     # 2. BACKPROPAGATION CAMADA POR CAMADA
-
-    for l in reversed(range(1, L + 1)):
+    for l in reversed(range(1, num_layer + 1)):
         # Ativação da camada anterior
-        A_prev = cache[f"A{l-1}"]  # Shape: (input_size, 1)
-        # 2.1 GRADIENTES DOS PESOS E BIAS
+        Activacion_prev = cache[f"A{l-1}"]
 
+        # 2.1 GRADIENTES DOS PESOS E BIAS
         # dE/dW = dE/dZ @ A_prev^T
-        grads[f"dW{l}"] = np.dot(dE_dZ, A_prev.T)  # Shape: (n_neurons, n_inputs)
-    
+        grads[f"dW{l}"] = np.dot(dE_dZ, Activacion_prev.T)
         # dE/db = sum(dE/dZ) - soma ao longo dos exemplos (se batch)
         grads[f"db{l}"] = np.sum(dE_dZ, axis=1, keepdims=True)  
-        # Shape: (n_neurons, 1)
-        
-        # 2.2 PROPAGAR ERRO PARA CAMADA ANTERIOR
 
+        # 2.2 PROPAGAR ERRO PARA CAMADA ANTERIOR
         if l > 1:  # Não precisa calcular para a camada de entrada
             # dE/dA_prev = W^T @ dE/dZ
             W = weights[f"pesos_camada{l}"]
-            dE_dA_prev = np.dot(W.T, dE_dZ)  # Shape: (n_inputs, 1)
-            
+            dE_dA_prev = np.dot(W.T, dE_dZ)
             # Derivada da ativação da camada anterior
             Z_prev = cache[f"Z{l-1}"]
             activation_prev = layer_architecture[l - 2]['activation_func']
             dA_dZ_prev = get_activation_derivative(activation_prev, Z_prev)
-            
+
             # Erro para próxima iteração
             dE_dZ = dE_dA_prev * dA_dZ_prev  # Shape: (n_inputs, 1)
-    
+
     return grads
 
+def update_parameters(weights, bias, grads, learning_rate):
+    """
+    Atualiza pesos usando gradiente descendente
+    """
+    length_weight = len(weights)
+
+    for l in range(1, length_weight + 1):
+        # Atualizar PESOS
+        weights[f"pesos_camada{l}"] -= learning_rate * grads[f"dW{l}"]
+        # Atualizar BIAS
+        bias[f"bias_camada{l}"] -= learning_rate * grads[f"db{l}"]
+
+    return weights, bias
 
 def get_activation_derivative(activation_func, Z):
     """
     Retorna a derivada da função de ativação aplicada em Z
-
     Args:
         activation_func: função de ativação
         Z: valores de entrada da função de ativação
-
     Returns:
         derivada: valores da derivada
     """
@@ -334,11 +333,164 @@ def get_activation_derivative(activation_func, Z):
     else:
         raise ValueError(f"Derivada não encontrada para função: {func_name}")
 
-layer_architecture = build_network()
-start_random_weights(layer_architecture, 3)
-# matrizcoluna -> correção para corrigir o calculo de matriz
-# prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, layer_architecture)
-matriz = np.array([[0.1], [0.2], [0.3]])
-prediction, cache = feedforward(matriz, weights, bias, layer_architecture)
-print('prediction: ', prediction)
-print('cache: ', cache)
+def train(X_train, y_train, weights, bias, layer_architecture, 
+          learning_rate=0.01, epochs=1000, cost_function='mse'):
+
+    loss_func = cost_functions[cost_function]['loss']
+    loss_derivative = cost_functions[cost_function]['derivative']
+
+    history = {'epochs': [], 'loss': []}
+
+    # Garantir formato
+    if X_train.ndim == 1:
+        X_train = X_train.reshape(-1, 1)
+    if y_train.ndim == 1:
+        y_train = y_train.reshape(-1, 1)
+
+    for epoch in range(epochs):
+        # ===== 1. FORWARD PASS =====
+        y_pred, cache = feedforward(X_train, weights, bias, layer_architecture)
+
+        # ===== 2. CALCULAR ERRO =====
+        loss = loss_func(y_train, y_pred)
+        history['loss'].append(loss)
+        history['epochs'].append(epoch)
+
+        # ===== 3. BACKWARD PASS =====
+        grads = backpropagation(cache, weights, bias, layer_architecture, 
+                        y_train, y_pred, loss_derivative)
+
+        # ===== 4. ATUALIZAR PESOS =====
+        weights, bias = update_parameters(weights, bias, grads, learning_rate)
+
+        if epoch % 100 == 0:
+            print(f"Época {epoch}/{epochs} - Loss: {loss:.6f}")
+
+    return weights, bias, history
+
+# ===== EXEMPLO: PORTA OR =====
+if __name__ == "__main__":
+    print("="*50)
+    print("TREINANDO REDE NEURAL PARA PORTA LÓGICA OR")
+    print("Baseado no Slide 19-21 do material")
+    print("="*50)
+
+    # Dados 
+    X_train = np.array([[0, 0, 1, 1],  # x1
+                        [0, 1, 0, 1]]) # x2
+    y_train = np.array([[0, 1, 1, 1]]) # OR
+
+    print("\nDados de Treino (Tabela Verdade OR):")
+    print("x1 | x2 | y")
+    print("-----------")
+    for i in range(4):
+        print(f" {X_train[0,i]} |  {X_train[1,i]} | {y_train[0,i]}")
+
+    # Arquitetura da rede
+    layer_architecture = [
+        {
+            "layer": 1,
+            "neuron_count": 3,
+            "activation_func": relu,
+            "cost_func": None
+        },
+        {
+            "layer": 2,
+            "neuron_count": 1,
+            "activation_func": sigmoid,
+            "cost_func": "mse"
+        }
+    ]
+
+    print("\n📊 Arquitetura da Rede:")
+    print("Entrada: 2 neurônios (x1, x2)")
+    print("Camada Oculta: 3 neurônios (ReLU)")
+    print("Saída: 1 neurônio (Sigmoid)")
+
+    # Inicializar pesos
+    weights = {}
+    bias = {}
+    input_size = 2
+    learning_rate=0.1
+    epochs=1000
+    start_random_weights(layer_architecture, input_size)
+
+    # Treinar
+    print("\n🚀 Iniciando Treinamento...\n")
+    weights_trained, bias_trained, history = train(
+        X_train, y_train,
+        weights, bias,
+        layer_architecture,
+        learning_rate,
+        epochs,
+        cost_function='mse',
+    )
+
+    # Testar
+    print("\n" + "="*50)
+    print("TESTANDO A REDE TREINADA")
+    print("="*50)
+
+    test_cases = [
+        ([0, 0], "0 OR 0 = 0"),
+        ([0, 1], "0 OR 1 = 1"),
+        ([1, 0], "1 OR 0 = 1"),
+        ([1, 1], "1 OR 1 = 1")
+    ]
+
+    print("\nResultados:")
+    for inputs, description in test_cases:
+        X_test = np.array(inputs).reshape(-1, 1)
+        prediction, _ = feedforward(X_test, weights_trained, bias_trained, layer_architecture)
+        
+        # Interpretação: >0.5 = 1, <=0.5 = 0
+        pred_class = 1 if prediction[0,0] > 0.5 else 0
+        expected = int(description[-1])
+        result = "✅ Correto" if pred_class == expected else "❌ Errado"
+        
+        print(f"{description} → Predição: {prediction[0,0]:.4f} (classe {pred_class}) {result}")
+
+    # Plotar curva de aprendizado
+    try:
+
+        plt.figure(figsize=(10, 6))
+        plt.plot(history['epochs'], history['loss'], linewidth=2)
+        plt.xlabel('Época', fontsize=12)
+        plt.ylabel('Loss (MSE)', fontsize=12)
+        plt.title('Curva de Aprendizado - Porta OR', fontsize=14, fontweight='bold')
+        plt.grid(True, alpha=0.3)
+        plt.yscale('log')
+        plt.tight_layout()
+        plt.savefig('learning_curve_OR.png', dpi=150)
+        plt.show()
+
+        # Adicionar anotações
+        plt.text(0.5, 0.95, f'Learning Rate: 0.1\nÉpocas: 1000', 
+                transform=plt.gca().transAxes, 
+                verticalalignment='top',
+                bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
+        
+        plt.tight_layout()
+        plt.savefig('learning_curve_OR.png', dpi=150)
+        print("\n📊 Gráfico salvo como 'learning_curve_OR.png'")
+        plt.show()
+    except ImportError:
+        print("\n⚠️ Matplotlib não instalado. Pulando visualização.")
+
+    print("\n✅ Treinamento concluído com sucesso!")
+    
+    # Estatísticas finais
+    print("\n📈 Estatísticas Finais:")
+    print(f"Loss Inicial: {history['loss'][0]:.6f}")
+    print(f"Loss Final: {history['loss'][-1]:.6f}")
+    print(f"Redução do Loss: {(1 - history['loss'][-1]/history['loss'][0])*100:.2f}%")
+
+
+# layer_architecture = build_network()
+# start_random_weights(layer_architecture, 3)
+# # matrizcoluna -> correção para corrigir o calculo de matriz
+# # prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, layer_architecture)
+# matriz = np.array([[0.1], [0.2], [0.3]])
+# prediction, cache = feedforward(matriz, weights, bias, layer_architecture)
+# print('prediction: ', prediction)
+# print('cache: ', cache)
