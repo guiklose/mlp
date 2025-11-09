@@ -452,30 +452,44 @@ if __name__ == "__main__":
 
     # Plotar curva de aprendizado
     try:
-
         plt.figure(figsize=(10, 6))
-        plt.plot(history['epochs'], history['loss'], linewidth=2)
+        
+        # 1. PLOTAR A LINHA
+        plt.plot(history['epochs'], history['loss'], 
+                linewidth=2, color='blue', label='Loss')
+        
+        # 2. CONFIGURAR EIXOS E TÍTULO
         plt.xlabel('Época', fontsize=12)
         plt.ylabel('Loss (MSE)', fontsize=12)
-        plt.title('Curva de Aprendizado - Porta OR', fontsize=14, fontweight='bold')
+        plt.title('Curva de Aprendizado - Porta OR (Slide 19-21)', 
+                fontsize=14, fontweight='bold')
+        
+        # 3. ADICIONAR GRADE
         plt.grid(True, alpha=0.3)
+        
+        # 4. ESCALA LOGARÍTMICA (opcional - remove se não quiser)
         plt.yscale('log')
-        plt.tight_layout()
-        plt.savefig('learning_curve_OR.png', dpi=150)
-        plt.show()
-
-        # Adicionar anotações
-        plt.text(0.5, 0.95, f'Learning Rate: 0.1\nÉpocas: 1000', 
+        
+        # 5. ADICIONAR ANOTAÇÕES (ANTES DE SALVAR!)
+        plt.text(0.05, 0.95, 
+                f'Learning Rate: {learning_rate}\nÉpocas: {epochs}\nLoss Final: {history["loss"][-1]:.6f}', 
                 transform=plt.gca().transAxes, 
                 verticalalignment='top',
-                bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
+                fontsize=10,
+                bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.7))
         
+        # 6. AJUSTAR LAYOUT
         plt.tight_layout()
-        plt.savefig('learning_curve_OR.png', dpi=150)
+        
+        # 7. SALVAR (ANTES DO SHOW!)
+        plt.savefig('learning_curve_OR.png', dpi=150, bbox_inches='tight')
         print("\n📊 Gráfico salvo como 'learning_curve_OR.png'")
+        
+        # 8. MOSTRAR (por último)
         plt.show()
-    except ImportError:
-        print("\n⚠️ Matplotlib não instalado. Pulando visualização.")
+        
+    except Exception as e:
+        print(f"\n⚠️ Erro ao criar gráfico: {e}")
 
     print("\n✅ Treinamento concluído com sucesso!")
     
