@@ -498,13 +498,3 @@ if __name__ == "__main__":
     print(f"Loss Inicial: {history['loss'][0]:.6f}")
     print(f"Loss Final: {history['loss'][-1]:.6f}")
     print(f"Redução do Loss: {(1 - history['loss'][-1]/history['loss'][0])*100:.2f}%")
-
-
-# layer_architecture = build_network()
-# start_random_weights(layer_architecture, 3)
-# # matrizcoluna -> correção para corrigir o calculo de matriz
-# # prediction, cache = feedforward([0.1, 0.2, 0.3], weights, bias, layer_architecture)
-# matriz = np.array([[0.1], [0.2], [0.3]])
-# prediction, cache = feedforward(matriz, weights, bias, layer_architecture)
-# print('prediction: ', prediction)
-# print('cache: ', cache)
