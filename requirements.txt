@@ -1,2 +1,6 @@
+# Conteúdo ATUALIZADO para o arquivo requirements.txt
 numpy
 matplotlib
+kagglehub
+pandas
+scikit-learn
