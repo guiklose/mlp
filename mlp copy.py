@@ -259,10 +259,10 @@ def backward(cache, weights, bias, layer_architecture, y_true, y_pred, cost_deri
         y_true = y_true.reshape(-1, 1)
     if y_pred.ndim == 1:
         y_pred = y_pred.reshape(-1, 1)
-    # 1. ERRO NA CAMADA DE SAÍDA
+    # 1. ERRO NA CAMADA DE SAÍDA regra da cadeia
 
     # Derivada da função de custo
-    dE_dA = cost_derivative(y_true, y_pred)  # Shape: (output_size, 1)
+    dE_dA = cost_derivative(y_true, y_pred)
     
     # Pegar a função de ativação da última camada
     output_activation = layer_architecture[L - 1]['activation_func']
@@ -272,16 +272,16 @@ def backward(cache, weights, bias, layer_architecture, y_true, y_pred, cost_deri
     dA_dZ = get_activation_derivative(output_activation, Z_output)
     
     # Erro na última camada (combinando custo + ativação)
-    dE_dZ = dE_dA * dA_dZ  # Shape: (output_size, 1)
+    dE_dZ = dE_dA * dA_dZ
     # 2. BACKPROPAGATION CAMADA POR CAMADA
 
     for l in reversed(range(1, L + 1)):
         # Ativação da camada anterior
-        A_prev = cache[f"A{l-1}"]  # Shape: (input_size, 1)
+        A_prev = cache[f"A{l-1}"]
         # 2.1 GRADIENTES DOS PESOS E BIAS
 
         # dE/dW = dE/dZ @ A_prev^T
-        grads[f"dW{l}"] = np.dot(dE_dZ, A_prev.T)  # Shape: (n_neurons, n_inputs)
+        grads[f"dW{l}"] = np.dot(dE_dZ, A_prev.T)
     
         # dE/db = sum(dE/dZ) - soma ao longo dos exemplos (se batch)
         grads[f"db{l}"] = np.sum(dE_dZ, axis=1, keepdims=True)  
@@ -292,7 +292,7 @@ def backward(cache, weights, bias, layer_architecture, y_true, y_pred, cost_deri
         if l > 1:  # Não precisa calcular para a camada de entrada
             # dE/dA_prev = W^T @ dE/dZ
             W = weights[f"pesos_camada{l}"]
-            dE_dA_prev = np.dot(W.T, dE_dZ)  # Shape: (n_inputs, 1)
+            dE_dA_prev = np.dot(W.T, dE_dZ) 
             
             # Derivada da ativação da camada anterior
             Z_prev = cache[f"Z{l-1}"]
@@ -300,7 +300,7 @@ def backward(cache, weights, bias, layer_architecture, y_true, y_pred, cost_deri
             dA_dZ_prev = get_activation_derivative(activation_prev, Z_prev)
             
             # Erro para próxima iteração
-            dE_dZ = dE_dA_prev * dA_dZ_prev  # Shape: (n_inputs, 1)
+            dE_dZ = dE_dA_prev * dA_dZ_prev  
     
     return grads
 
