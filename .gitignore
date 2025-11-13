@@ -1,2 +1,4 @@
 venv
 .idea
+/__pycache__
+__pycache__/mlp.cpython-311.pyc

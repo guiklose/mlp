@@ -160,7 +160,7 @@ def build_network():
             if choice in activation_options:
                 activation_func = activation_options[choice]['exec_func']
             else:
-                print("⚠️ Escolha inválida! Selecione um número entre 1 e 7.")
+                print("Escolha inválida! Selecione um número entre 1 e 7.")
                 continue
 
             # Só a última camada pede a função de custo

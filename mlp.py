@@ -193,7 +193,7 @@ class MLP:
                 if choice in activation_options:
                     activation_func = activation_options[choice]['exec_func']
                 else:
-                    print("⚠️ Escolha inválida! Selecione um número entre 1 e 7.")
+                    print("Escolha inválida! Selecione um número entre 1 e 7.")
                     continue
 
                 # Só a última camada pede a função de custo
@@ -232,12 +232,15 @@ class MLP:
                 input_size = self.layer_architecture[layer_index - 1]['neuron_count']
 
             output_size = self.layer_architecture[layer_index]['neuron_count']
+            current_size = layer['neuron_count']
 
             # Instanciar pesos e bias aleatorias para salvar para uso futuro
-            self.weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * 0.01
+            self.weights[f"pesos_camada{layer_index + 1}"] = (
+                    np.random.randn(current_size, input_size) * np.sqrt(2.0 / input_size)
+            )
             self.bias[f"bias_camada{layer_index + 1}"] = np.zeros((output_size, 1))
         # Para ReLU, use:
-        self.weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * np.sqrt(2.0 / input_size)
+        #self.weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * np.sqrt(2.0 / input_size)
 
         print('weights: ', self.weights)
         print('bias: ', self.bias)

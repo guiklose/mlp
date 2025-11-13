@@ -32,7 +32,7 @@ if __name__ == "__main__":
         }
     ]
 
-    print("\n📊 Arquitetura da Rede:")
+    print("\nArquitetura da Rede:")
     print("Entrada: 2 neurônios (x1, x2)")
     print("Camada Oculta: 3 neurônios (ReLU)")
     print("Saída: 1 neurônio (Sigmoid)")
@@ -46,7 +46,7 @@ if __name__ == "__main__":
     start_random_weights(layer_architecture, input_size)
 
     # Treinar
-    print("\n🚀 Iniciando Treinamento...\n")
+    print("\nIniciando Treinamento...\n")
     weights_trained, bias_trained, history = train(
         X_train, y_train,
         weights, bias,
@@ -76,7 +76,7 @@ if __name__ == "__main__":
         # Interpretação: >0.5 = 1, <=0.5 = 0
         pred_class = 1 if prediction[0,0] > 0.5 else 0
         expected = int(description[-1])
-        result = "✅ Correto" if pred_class == expected else "❌ Errado"
+        result = "Correto" if pred_class == expected else "❌ Errado"
         
         print(f"{description} → Predição: {prediction[0,0]:.4f} (classe {pred_class}) {result}")
 
@@ -113,18 +113,18 @@ if __name__ == "__main__":
         
         # 7. SALVAR (ANTES DO SHOW!)
         plt.savefig('learning_curve_OR.png', dpi=150, bbox_inches='tight')
-        print("\n📊 Gráfico salvo como 'learning_curve_OR.png'")
+        print("\n Gráfico salvo como 'learning_curve_OR.png'")
         
         # 8. MOSTRAR (por último)
         plt.show()
         
     except Exception as e:
-        print(f"\n⚠️ Erro ao criar gráfico: {e}")
+        print(f"\n️Erro ao criar gráfico: {e}")
 
-    print("\n✅ Treinamento concluído com sucesso!")
+    print("\n Treinamento concluído com sucesso!")
     
     # Estatísticas finais
-    print("\n📈 Estatísticas Finais:")
+    print("\n Estatísticas Finais:")
     print(f"Loss Inicial: {history['loss'][0]:.6f}")
     print(f"Loss Final: {history['loss'][-1]:.6f}")
     print(f"Redução do Loss: {(1 - history['loss'][-1]/history['loss'][0])*100:.2f}%")
