@@ -295,7 +295,7 @@ class MLP:
             raise ValueError(f"Derivada não encontrada para função: {func_name}")
 
    
-    def backpropagation(self, cache, y_true, y_pred, cost_derivative):
+    def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
         """
         Calcula os gradientes usando backpropagation
         Args:
@@ -305,12 +305,12 @@ class MLP:
             layer_architecture: lista com configuração das camadas
             y_true: valor real/esperado
             y_pred: predição da rede
-            cost_derivative: função derivada do custo
+            func_derivada_custo: função derivada do custo
         Returns:
             grads: dicionário com gradientes dW e dbias de cada camada
         """
         grads = {}
-        num_layer = len(self.layer_architecture)
+        tamanho_camada = len(self.layer_architecture)
 
         # Garantir que y_true e y_pred sejam matrizes coluna
         if y_true.ndim == 1:
@@ -320,20 +320,20 @@ class MLP:
 
         # Inicio: ERRO NA CAMADA DE SAÍDA
         # Derivada da função de custo
-        dE_dA = cost_derivative(y_true, y_pred)
+        dE_dA = func_derivada_custo(y_true, y_pred)
 
         # Pegar a função de ativação da última camada
-        output_activation = self.layer_architecture[num_layer - 1]['activation_func']
+        output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
 
         # Derivada da ativação da última camada
-        Z_output = cache[f"Z{num_layer}"]
+        Z_output = cache[f"Z{tamanho_camada}"]
         dA_dZ = self.get_activation_derivative(output_activation, Z_output)
 
         # Erro na última camada (combinando custo + ativação)
         dE_dZ = dE_dA * dA_dZ
 
         # 2. BACKPROPAGATION CAMADA POR CAMADA
-        for l in reversed(range(1, num_layer + 1)):
+        for l in reversed(range(1, tamanho_camada + 1)):
             # Ativação da camada anterior
             Activacion_prev = cache[f"A{l-1}"]
 
@@ -346,8 +346,8 @@ class MLP:
             # 2.2 PROPAGAR ERRO PARA CAMADA ANTERIOR
             if l > 1:  # Não precisa calcular para a camada de entrada
                 # dE/dA_prev = W^T @ dE/dZ
-                W =self. weights[f"pesos_camada{l}"]
-                dE_dA_prev = np.dot(W.T, dE_dZ)
+                peso =self. weights[f"pesos_camada{l}"]
+                dE_dA_prev = np.dot(peso.T, dE_dZ)
                 # Derivada da ativação da camada anterior
                 Z_prev = cache[f"Z{l-1}"]
                 activation_prev = self.layer_architecture[l - 2]['activation_func']
