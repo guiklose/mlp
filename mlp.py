@@ -295,67 +295,65 @@ class MLP:
             raise ValueError(f"Derivada não encontrada para função: {func_name}")
 
    
-    def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
-        """
-        Calcula os gradientes usando backpropagation
-        Args:
-            cache: dicionário com Z e A de cada camada (do feedforward)
-            weights: dicionário com pesos de cada camada
-            bias: dicionário com bias de cada camada
-            layer_architecture: lista com configuração das camadas
-            y_true: valor real/esperado
-            y_pred: predição da rede
-            func_derivada_custo: função derivada do custo
-        Returns:
-            grads: dicionário com gradientes dW e dbias de cada camada
-        """
-        grads = {}
-        tamanho_camada = len(self.layer_architecture)
+def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
+    """
+    Calcula os gradientes usando backpropagation
+    """
+    grads = {}
+    tamanho_camada = len(self.layer_architecture)
 
-        # Garantir que y_true e y_pred sejam matrizes coluna
-        if y_true.ndim == 1:
-            y_true = y_true.reshape(-1, 1)
-        if y_pred.ndim == 1:
-            y_pred = y_pred.reshape(-1, 1)
+    # Garantir que y_true e y_pred sejam matrizes coluna
+    if y_true.ndim == 1:
+        y_true = y_true.reshape(-1, 1)
+    if y_pred.ndim == 1:
+        y_pred = y_pred.reshape(-1, 1)
 
-        # Inicio: ERRO NA CAMADA DE SAÍDA
-        # Derivada da função de custo
-        dE_dA = func_derivada_custo(y_true, y_pred)
+    # --------------------------------------------------------
+    #        TRATAMENTO ESPECIAL DA CAMADA DE SAÍDA
+    # --------------------------------------------------------
+    output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
+    funcao_custo = self.cost_function
 
-        # Pegar a função de ativação da última camada
-        output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
+    # Caso 1: REGRESSÃO (identity + mse)
+    if output_activation.__name__ == "identity" and funcao_custo == "mse":
+        de_dz = (y_pred - y_true)
 
-        # Derivada da ativação da última camada
-        Z_output = cache[f"Z{tamanho_camada}"]
-        dA_dZ = self.get_activation_derivative(output_activation, Z_output)
+    # Caso 2: CLASSIFICAÇÃO BINÁRIA (sigmoid + binary_crossentropy)
+    elif output_activation.__name__ == "sigmoid" and funcao_custo == "binary_crossentropy":
+        de_dz = (y_pred - y_true)
 
-        # Erro na última camada (combinando custo + ativação)
-        dE_dZ = dE_dA * dA_dZ
+    # Caso 3: CLASSIFICAÇÃO MULTICLASSE (softmax + categorical_crossentropy)
+    elif output_activation.__name__ == "softmax" and funcao_custo == "categorical_crossentropy":
+        de_dz = (y_pred - y_true)
 
-        # 2. BACKPROPAGATION CAMADA POR CAMADA
-        for l in reversed(range(1, tamanho_camada + 1)):
-            # Ativação da camada anterior
-            Activacion_prev = cache[f"A{l-1}"]
+    # Caso geral (fallback)
+    else:
+        de_da = func_derivada_custo(y_true, y_pred)
+        z_output = cache[f"Z{tamanho_camada}"]
+        da_dz = self.get_activation_derivative(output_activation, z_output)
+        de_dz = de_da * da_dz
 
-            # 2.1 GRADIENTES DOS PESOS E BIAS
-            # dE/dW = dE/dZ @ A_prev^T
-            grads[f"dW{l}"] = np.dot(dE_dZ, Activacion_prev.T)
-            # dE/db = sum(dE/dZ) - soma ao longo dos exemplos (se batch)
-            grads[f"db{l}"] = np.sum(dE_dZ, axis=1, keepdims=True)  
+    # --------------------------------------------------------
+    #       BACKPROP PARA AS CAMADAS OCULTAS
+    # --------------------------------------------------------
+    for l in reversed(range(1, tamanho_camada + 1)):
 
-            # 2.2 PROPAGAR ERRO PARA CAMADA ANTERIOR
-            if l > 1:  # Não precisa calcular para a camada de entrada
-                # dE/dA_prev = W^T @ dE/dZ
-                peso =self. weights[f"pesos_camada{l}"]
-                dE_dA_prev = np.dot(peso.T, dE_dZ)
-                # Derivada da ativação da camada anterior
-                Z_prev = cache[f"Z{l-1}"]
-                activation_prev = self.layer_architecture[l - 2]['activation_func']
-                dA_dZ_prev = self.get_activation_derivative(activation_prev, Z_prev)
+        Activacion_prev = cache[f"A{l-1}"]
 
-                # Erro para próxima iteração
-                dE_dZ = dE_dA_prev * dA_dZ_prev
-        return grads
+        grads[f"dW{l}"] = np.dot(de_dz, Activacion_prev.T)
+        grads[f"db{l}"] = np.sum(de_dz, axis=1, keepdims=True)
+
+        if l > 1:
+            peso = self.weights[f"pesos_camada{l}"]
+            de_da_prev = np.dot(peso.T, de_dz)
+
+            z_prev = cache[f"Z{l-1}"]
+            activation_prev = self.layer_architecture[l - 2]['activation_func']
+            da_dz_prev = self.get_activation_derivative(activation_prev, z_prev)
+
+            de_dz = de_da_prev * da_dz_prev
+
+    return grads
 
 
     def update_parameters(self, grads):
