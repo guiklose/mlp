@@ -355,7 +355,6 @@ class MLP:
 
                 # Erro para próxima iteração
                 dE_dZ = dE_dA_prev * dA_dZ_prev
-
         return grads
 
 
@@ -367,9 +366,9 @@ class MLP:
 
         for l in range(1, length_weight + 1):
             # Atualizar PESOS
-           self. weights[f"pesos_camada{l}"] -= self.learning_rate * grads[f"dW{l}"]
+           self.weights[f"pesos_camada{l}"] -= self.learning_rate * grads[f"dW{l}"]
             # Atualizar BIAS
-           self. bias[f"bias_camada{l}"] -= self.learning_rate * grads[f"db{l}"]
+           self.bias[f"bias_camada{l}"] -= self.learning_rate * grads[f"db{l}"]
 
         return self.weights, self.bias
 
