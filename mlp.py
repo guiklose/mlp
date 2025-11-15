@@ -308,9 +308,7 @@ def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
     if y_pred.ndim == 1:
         y_pred = y_pred.reshape(-1, 1)
 
-    # --------------------------------------------------------
-    #        TRATAMENTO ESPECIAL DA CAMADA DE SAÍDA
-    # --------------------------------------------------------
+    # TRATAMENTO ESPECIAL DA CAMADA DE SAÍDA
     output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
     funcao_custo = self.cost_function
 
@@ -333,9 +331,7 @@ def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
         da_dz = self.get_activation_derivative(output_activation, z_output)
         de_dz = de_da * da_dz
 
-    # --------------------------------------------------------
-    #       BACKPROP PARA AS CAMADAS OCULTAS
-    # --------------------------------------------------------
+    # BACKPROP PARA AS CAMADAS OCULTAS
     for l in reversed(range(1, tamanho_camada + 1)):
 
         Activacion_prev = cache[f"A{l-1}"]

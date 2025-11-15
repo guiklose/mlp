@@ -23,22 +23,22 @@ data_csv = pd.read_csv(os.path.join(data_path, dataset))
 # ================================
 # 2. Pré-processamento
 # ================================
-X = data_csv[['Hours Studied',
+data_processamento = data_csv[['Hours Studied',
               'Previous Scores',
               'Extracurricular Activities',
               'Sleep Hours',
               'Sample Question Papers Practiced']].copy()
 
 # Converter Yes/No para 1/0
-X['Extracurricular Activities'] = X['Extracurricular Activities'].map({'Yes': 1, 'No': 0})
+data_processamento['Extracurricular Activities'] = data_processamento['Extracurricular Activities'].map({'Yes': 1, 'No': 0})
 
-X = X.values
+data_processado = data_processamento.values
 y = data_csv['Performance Index'].values.reshape(-1, 1)   # saída contínua
 
-
+print(y)
 # Normalizar entradas (importantíssimo)
 scaler_x = StandardScaler()
-X_scaled = scaler_x.fit_transform(X)
+X_scaled = scaler_x.fit_transform(data_processado)
 
 scaler_y = StandardScaler()
 y_scaled = scaler_y.fit_transform(y)
@@ -55,7 +55,6 @@ X_train, X_test, y_train, y_test = train_test_split(
 # ================================
 """
 REQUIRED PARA REGRESSÃO:
-
 - Ocultas: ReLU
 - Saída: identity
 - Custo: mse
@@ -68,13 +67,7 @@ layer_architecture = [
 ]
 
 
-mlp = MLP(
-    layer_architecture=layer_architecture,
-    input_size=X_train.shape[1],
-    learning_rate=0.01,
-    cost_function="mse"
-)
-
+mlp = MLP(layer_architecture=layer_architecture,input_size=X_train.shape[1],learning_rate=0.01, cost_function="mse")
 
 # ================================
 # 4. Treinar rede
