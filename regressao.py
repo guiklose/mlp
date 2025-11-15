@@ -67,12 +67,12 @@ layer_architecture = [
 ]
 
 
-mlp = MLP(layer_architecture=layer_architecture,input_size=X_train.shape[1],learning_rate=0.01, cost_function="mse")
+mlp = MLP(layer_architecture=layer_architecture,input_size=X_train.shape[1],learning_rate=0.001, cost_function="mse")
 
 # ================================
 # 4. Treinar rede
 # ================================
-history = mlp.train(X_train.T, y_train.T, epochs=500, verbose=True)
+history = mlp.train(X_train.T, y_train.T, epochs=2000, verbose=True)
 
 
 # ================================
@@ -90,12 +90,64 @@ r2 = r2_score(y_real, y_pred)
 
 print("\nR² no conjunto de teste:", r2)
 
+y_pred_test_scaled, _ = mlp.feedforward(X_test.T)
+test_loss = MLP.mean_squared_error(y_test.T, y_pred_test_scaled)
+
+print(f"\n{'='*50}")
+print(f"RESULTADOS FINAIS")
+print(f"{'='*50}")
+print(f"Loss de Treino: {history['loss'][-1]:.6f}")
+print(f"Loss de Teste:  {test_loss:.6f}")
+print(f"R² Score:       {r2:.4f}")
+print(f"{'='*50}\n")
 
 # ================================
 # 6. Gráfico da perda
 # ================================
-plt.plot(history["epochs"], history["loss"])
-plt.title("Evolução da Função de Custo (MSE)")
-plt.xlabel("Épocas")
-plt.ylabel("Loss")
+plt.figure(figsize=(10, 6))
+plt.plot(history["epochs"], history["loss"], linewidth=2, color='#2E86AB')
+plt.title("Evolução da Função de Custo (MSE)", fontsize=14, fontweight='bold')
+plt.xlabel("Épocas", fontsize=12)
+plt.ylabel("Loss (MSE)", fontsize=12)
+plt.grid(True, alpha=0.3)
+
+# Adicionar anotação do loss final
+final_loss = history["loss"][-1]
+plt.annotate(f'Loss Final: {final_loss:.4f}', 
+             xy=(len(history["epochs"])-1, final_loss),
+             xytext=(len(history["epochs"])*0.6, final_loss*2),
+             arrowprops=dict(arrowstyle='->', color='red', lw=2),
+             fontsize=10, color='red')
+
+plt.tight_layout()
+plt.show()
+
+print("\n" + "="*50)
+print("VALIDAÇÃO DO MODELO")
+print("="*50)
+
+# Mostrar algumas predições vs valores reais
+for i in range(5):
+    print(f"Real: {y_real[i][0]:.2f} | Predito: {y_pred[i][0]:.2f} | Erro: {abs(y_real[i][0] - y_pred[i][0]):.2f}")
+
+print(f"\nR² Score: {r2:.4f}")
+print(f"Loss final: {history['loss'][-1]:.6f}")
+
+# Verificar se não há valores inválidos
+if np.isnan(y_pred).any() or np.isinf(y_pred).any():
+    print("❌ ERRO: Modelo gerou valores inválidos!")
+else:
+    print("✅ Modelo funcionando corretamente!")
+
+# Adicione esse gráfico também:
+plt.figure(figsize=(10, 6))
+plt.scatter(y_real, y_pred, alpha=0.6, color='#2E86AB', edgecolors='black', linewidth=0.5)
+plt.plot([y_real.min(), y_real.max()], [y_real.min(), y_real.max()], 
+         'r--', lw=2, label='Predição Perfeita')
+plt.xlabel('Valores Reais', fontsize=12)
+plt.ylabel('Valores Preditos', fontsize=12)
+plt.title('Predições vs Valores Reais', fontsize=14, fontweight='bold')
+plt.legend()
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
 plt.show()

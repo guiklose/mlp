@@ -140,7 +140,6 @@ class MLP:
     @staticmethod
     def categorical_crossentropy_derivative(y_true, y_pred):
         """Derivada da Entropia Cruzada Categórica (com softmax)"""
-        # Quando usa softmax + categorical crossentropy, a derivada simplifica para:
         return y_pred - y_true
 
 
@@ -231,16 +230,14 @@ class MLP:
             else:
                 input_size = self.layer_architecture[layer_index - 1]['neuron_count']
 
-            output_size = self.layer_architecture[layer_index]['neuron_count']
             current_size = layer['neuron_count']
 
             # Instanciar pesos e bias aleatorias para salvar para uso futuro
             self.weights[f"pesos_camada{layer_index + 1}"] = (
                     np.random.randn(current_size, input_size) * np.sqrt(2.0 / input_size)
             )
-            self.bias[f"bias_camada{layer_index + 1}"] = np.zeros((output_size, 1))
-        # Para ReLU, use:
-        #self.weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * np.sqrt(2.0 / input_size)
+            # ✅ CORREÇÃO: usar current_size ao invés de output_size # AQUI AQUI AQUI
+            self.bias[f"bias_camada{layer_index + 1}"] = np.zeros((current_size, 1))
 
         print('weights: ', self.weights)
         print('bias: ', self.bias)
@@ -268,14 +265,6 @@ class MLP:
 
 
     def get_activation_derivative(self, activation_func, Z):
-        """
-        Retorna a derivada da função de ativação aplicada em Z
-        Args:
-            activation_func: função de ativação
-            Z: valores de entrada da função de ativação
-        Returns:
-            derivada: valores da derivada
-        """
         func_name = activation_func.__name__
 
         derivative_map = {
@@ -295,74 +284,72 @@ class MLP:
             raise ValueError(f"Derivada não encontrada para função: {func_name}")
 
    
-def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
-    """
-    Calcula os gradientes usando backpropagation
-    """
-    grads = {}
-    tamanho_camada = len(self.layer_architecture)
+    def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
+        grads = {}
+        tamanho_camada = len(self.layer_architecture)
 
-    # Garantir que y_true e y_pred sejam matrizes coluna
-    if y_true.ndim == 1:
-        y_true = y_true.reshape(-1, 1)
-    if y_pred.ndim == 1:
-        y_pred = y_pred.reshape(-1, 1)
+        # Garantir que y_true e y_pred sejam matrizes coluna
+        if y_true.ndim == 1:
+            y_true = y_true.reshape(-1, 1)
+        if y_pred.ndim == 1:
+            y_pred = y_pred.reshape(-1, 1)
 
-    # TRATAMENTO ESPECIAL DA CAMADA DE SAÍDA
-    output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
-    funcao_custo = self.cost_function
+        # TRATAMENTO ESPECIAL DA CAMADA DE SAÍDA
+        output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
+        funcao_custo = self.cost_function
 
-    # Caso 1: REGRESSÃO (identity + mse)
-    if output_activation.__name__ == "identity" and funcao_custo == "mse":
-        de_dz = (y_pred - y_true)
+        # Caso 1: REGRESSÃO (identity + mse)
+        if output_activation.__name__ == "identity" and funcao_custo == "mse":
+            de_dz = (y_pred - y_true)
 
-    # Caso 2: CLASSIFICAÇÃO BINÁRIA (sigmoid + binary_crossentropy)
-    elif output_activation.__name__ == "sigmoid" and funcao_custo == "binary_crossentropy":
-        de_dz = (y_pred - y_true)
+        # Caso 2: CLASSIFICAÇÃO BINÁRIA (sigmoid + binary_crossentropy)
+        elif output_activation.__name__ == "sigmoid" and funcao_custo == "binary_crossentropy":
+            de_dz = (y_pred - y_true)
 
-    # Caso 3: CLASSIFICAÇÃO MULTICLASSE (softmax + categorical_crossentropy)
-    elif output_activation.__name__ == "softmax" and funcao_custo == "categorical_crossentropy":
-        de_dz = (y_pred - y_true)
+        # Caso 3: CLASSIFICAÇÃO MULTICLASSE (softmax + categorical_crossentropy)
+        elif output_activation.__name__ == "softmax" and funcao_custo == "categorical_crossentropy":
+            de_dz = (y_pred - y_true)
 
-    # Caso geral (fallback)
-    else:
-        de_da = func_derivada_custo(y_true, y_pred)
-        z_output = cache[f"Z{tamanho_camada}"]
-        da_dz = self.get_activation_derivative(output_activation, z_output)
-        de_dz = de_da * da_dz
+        # Caso geral (fallback)
+        else:
+            de_da = func_derivada_custo(y_true, y_pred)
+            z_output = cache[f"Z{tamanho_camada}"]
+            da_dz = self.get_activation_derivative(output_activation, z_output)
+            de_dz = de_da * da_dz
 
-    # BACKPROP PARA AS CAMADAS OCULTAS
-    for l in reversed(range(1, tamanho_camada + 1)):
+        # BACKPROP PARA AS CAMADAS OCULTAS
+        for l in reversed(range(1, tamanho_camada + 1)):
 
-        Activacion_prev = cache[f"A{l-1}"]
+            Activacion_prev = cache[f"A{l-1}"]
 
-        grads[f"dW{l}"] = np.dot(de_dz, Activacion_prev.T)
-        grads[f"db{l}"] = np.sum(de_dz, axis=1, keepdims=True)
+            grads[f"dW{l}"] = np.dot(de_dz, Activacion_prev.T)
+            grads[f"db{l}"] = np.sum(de_dz, axis=1, keepdims=True)
 
-        if l > 1:
-            peso = self.weights[f"pesos_camada{l}"]
-            de_da_prev = np.dot(peso.T, de_dz)
+            if l > 1:
+                peso = self.weights[f"pesos_camada{l}"]
+                de_da_prev = np.dot(peso.T, de_dz)
 
-            z_prev = cache[f"Z{l-1}"]
-            activation_prev = self.layer_architecture[l - 2]['activation_func']
-            da_dz_prev = self.get_activation_derivative(activation_prev, z_prev)
+                z_prev = cache[f"Z{l-1}"]
+                activation_prev = self.layer_architecture[l - 2]['activation_func']
+                da_dz_prev = self.get_activation_derivative(activation_prev, z_prev)
 
-            de_dz = de_da_prev * da_dz_prev
+                de_dz = de_da_prev * da_dz_prev
 
-    return grads
+        return grads
 
-
-    def update_parameters(self, grads):
-        """
-        Atualiza pesos usando gradiente descendente
-        """
+        
+    def update_parameters(self, grads, clip_value=5.0):
         length_weight = len(self.weights)
 
         for l in range(1, length_weight + 1):
+            # ✅ Aplicar gradient clipping
+            grads[f"dW{l}"] = np.clip(grads[f"dW{l}"], -clip_value, clip_value)
+            grads[f"db{l}"] = np.clip(grads[f"db{l}"], -clip_value, clip_value)
+            
             # Atualizar PESOS
-           self.weights[f"pesos_camada{l}"] -= self.learning_rate * grads[f"dW{l}"]
+            self.weights[f"pesos_camada{l}"] -= self.learning_rate * grads[f"dW{l}"]
             # Atualizar BIAS
-           self.bias[f"bias_camada{l}"] -= self.learning_rate * grads[f"db{l}"]
+            self.bias[f"bias_camada{l}"] -= self.learning_rate * grads[f"db{l}"]
 
         return self.weights, self.bias
 
@@ -385,14 +372,14 @@ def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
 
             # ===== 2. CALCULAR ERRO =====
             loss = loss_func(y_train, y_pred)
-            history['loss'].append(loss)
-            history['epochs'].append(epoch)
-
+            
             # ===== 3. BACKWARD PASS =====
             grads = self.backpropagation(cache, y_train, y_pred, loss_derivative)            
+            
             # ===== 4. ATUALIZAR PESOS =====
             self.update_parameters(grads)
 
+            # ✅ Adicionar ao histórico apenas UMA vez
             history['epochs'].append(epoch)
             history['loss'].append(loss)
 
@@ -400,3 +387,4 @@ def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
                 print(f"Época {epoch}/{epochs} - Loss: {loss:.6f}")
 
         return history
+
