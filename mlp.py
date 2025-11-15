@@ -159,20 +159,20 @@ class MLP:
         }
     }
 
-    # Mapeamento de funções de ativação possíveis
-    activation_options = {
-    "1": { 'name': 'relu', 'exec_func': relu },
-    "2": { 'name': 'leaky_relu', 'exec_func': leaky_relu },
-    "3": { 'name': 'sigmoid', 'exec_func': sigmoid },
-    "4": { 'name': 'tanh', 'exec_func': tanh },
-    "5": { 'name': 'elu', 'exec_func': elu },
-    "6": { 'name': 'swish', 'exec_func': swish },
-    "7": { 'name': 'identity', 'exec_func': identity },
-    }
-
 
     # Coleta informações da arquitetura da rede
     def build_network(self):
+        # Mapeamento de funções de ativação possíveis
+        activation_options = {
+        "1": { 'name': 'relu', 'exec_func': self.relu },
+        "2": { 'name': 'leaky_relu', 'exec_func': self.leaky_relu },
+        "3": { 'name': 'sigmoid', 'exec_func': self.sigmoid },
+        "4": { 'name': 'tanh', 'exec_func': self.tanh },
+        "5": { 'name': 'elu', 'exec_func': self.elu },
+        "6": { 'name': 'swish', 'exec_func': self.swish },
+        "7": { 'name': 'identity', 'exec_func': self.identity },
+        }
+
         print("Neural Network Configuration\n")
         num_layers = int(input("Número de Camadas?\n"))
         layer_architecture = []
