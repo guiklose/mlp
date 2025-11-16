@@ -10,8 +10,8 @@ class MLP:
         self.weights = {}
         self.bias = {}
         self.start_random_weights(input_size)
-        self.patience = patience          # 👈 early stopping
-        self.min_delta = min_delta        # 👈 early stopping
+        self.patience = patience
+        self.min_delta = min_delta     
 
 
 # Funcoes de Ativacao
