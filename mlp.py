@@ -3,13 +3,15 @@ import matplotlib.pyplot as plt
 
 
 class MLP:
-    def __init__(self, layer_architecture, input_size, learning_rate=0.01, cost_function='mse'):
+    def __init__(self, layer_architecture, input_size, learning_rate, cost_function, patience, min_delta):
         self.layer_architecture = layer_architecture
         self.learning_rate = learning_rate
         self.cost_function = cost_function
         self.weights = {}
         self.bias = {}
         self.start_random_weights(input_size)
+        self.patience = patience          # 👈 early stopping
+        self.min_delta = min_delta        # 👈 early stopping
 
 
 # Funcoes de Ativacao
@@ -342,7 +344,7 @@ class MLP:
         length_weight = len(self.weights)
 
         for l in range(1, length_weight + 1):
-            # ✅ Aplicar gradient clipping
+            # Aplicar gradient clipping
             grads[f"dW{l}"] = np.clip(grads[f"dW{l}"], -clip_value, clip_value)
             grads[f"db{l}"] = np.clip(grads[f"db{l}"], -clip_value, clip_value)
             
@@ -359,6 +361,8 @@ class MLP:
         loss_func = self.cost_functions[self.cost_function]['loss']
         loss_derivative = self.cost_functions[self.cost_function]['derivative']
         history = {'epochs': [], 'loss': []}
+        best_loss = float("inf")
+        patience_counter = 0
 
         # Garantir formato
         if X_train.ndim == 1:
@@ -367,24 +371,35 @@ class MLP:
             y_train = y_train.reshape(-1, 1)
 
         for epoch in range(epochs):
-            # ===== 1. FORWARD PASS =====
+            # FORWARD PASS
             y_pred, cache = self.feedforward(X_train)
 
-            # ===== 2. CALCULAR ERRO =====
+            # CALCULAR ERRO
             loss = loss_func(y_train, y_pred)
             
-            # ===== 3. BACKWARD PASS =====
+            # BACKWARD PASS
             grads = self.backpropagation(cache, y_train, y_pred, loss_derivative)            
             
-            # ===== 4. ATUALIZAR PESOS =====
+            # ATUALIZAR PESOS
             self.update_parameters(grads)
 
-            # ✅ Adicionar ao histórico apenas UMA vez
+            # histórico apenas UMA vez
             history['epochs'].append(epoch)
             history['loss'].append(loss)
 
+            # EARLY STOPPING - evitar overfitting 
+            if loss < best_loss - self.min_delta:
+                best_loss = loss
+                patience_counter = 0
+            else:
+                patience_counter += 1
+
             if verbose and epoch % 100 == 0:
                 print(f"Época {epoch}/{epochs} - Loss: {loss:.6f}")
+
+            if patience_counter >= self.patience:
+                print(f"\n⏹ Early Stopping ativado na época {epoch} (sem melhora por {self.patience} épocas).")
+                break
 
         return history
 
