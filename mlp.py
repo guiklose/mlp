@@ -162,61 +162,61 @@ class MLP:
     }
 
 
-    # Coleta informações da arquitetura da rede
-    def build_network(self):
-        # Mapeamento de funções de ativação possíveis
-        activation_options = {
-        "1": { 'name': 'relu', 'exec_func': self.relu },
-        "2": { 'name': 'leaky_relu', 'exec_func': self.leaky_relu },
-        "3": { 'name': 'sigmoid', 'exec_func': self.sigmoid },
-        "4": { 'name': 'tanh', 'exec_func': self.tanh },
-        "5": { 'name': 'elu', 'exec_func': self.elu },
-        "6": { 'name': 'swish', 'exec_func': self.swish },
-        "7": { 'name': 'identity', 'exec_func': self.identity },
-        }
+    # # Coleta informações da arquitetura da rede
+    # def build_network(self):
+    #     # Mapeamento de funções de ativação possíveis
+    #     activation_options = {
+    #     "1": { 'name': 'relu', 'exec_func': self.relu },
+    #     "2": { 'name': 'leaky_relu', 'exec_func': self.leaky_relu },
+    #     "3": { 'name': 'sigmoid', 'exec_func': self.sigmoid },
+    #     "4": { 'name': 'tanh', 'exec_func': self.tanh },
+    #     "5": { 'name': 'elu', 'exec_func': self.elu },
+    #     "6": { 'name': 'swish', 'exec_func': self.swish },
+    #     "7": { 'name': 'identity', 'exec_func': self.identity },
+    #     }
 
-        print("Neural Network Configuration\n")
-        num_layers = int(input("Número de Camadas?\n"))
-        layer_architecture = []
+    #     print("Neural Network Configuration\n")
+    #     num_layers = int(input("Número de Camadas?\n"))
+    #     layer_architecture = []
 
-        print("\nFunções de Ativação Disponíveis:")
+    #     print("\nFunções de Ativação Disponíveis:")
 
-        for key, info in activation_options.items():
-            print(f"{key}. {info['name']}")
+    #     for key, info in activation_options.items():
+    #         print(f"{key}. {info['name']}")
 
-        for i in range(num_layers):
-            print(f"\n--- Camada {i+1} ---")
-            neuron_count = int(input("Número de neurônios: "))
+    #     for i in range(num_layers):
+    #         print(f"\n--- Camada {i+1} ---")
+    #         neuron_count = int(input("Número de neurônios: "))
 
-            # Força o usuário a escolher uma função de ativação válida
-            while True:
-                choice = input("Escolha a função de ativação (1-7): ").strip()
-                if choice in activation_options:
-                    activation_func = activation_options[choice]['exec_func']
-                else:
-                    print("Escolha inválida! Selecione um número entre 1 e 7.")
-                    continue
+    #         # Força o usuário a escolher uma função de ativação válida
+    #         while True:
+    #             choice = input("Escolha a função de ativação (1-7): ").strip()
+    #             if choice in activation_options:
+    #                 activation_func = activation_options[choice]['exec_func']
+    #             else:
+    #                 print("Escolha inválida! Selecione um número entre 1 e 7.")
+    #                 continue
 
-                # Só a última camada pede a função de custo
-                if i == num_layers - 1:
-                    cost_func = input("Função de Custo? ").strip().lower()
-                else:
-                    cost_func = None
+    #             # Só a última camada pede a função de custo
+    #             if i == num_layers - 1:
+    #                 cost_func = input("Função de Custo? ").strip().lower()
+    #             else:
+    #                 cost_func = None
 
-                layer_architecture.append({
-                "layer": i + 1,
-                "neuron_count": neuron_count,
-                "activation_func": activation_func,
-                "cost_func": cost_func
-                })
+    #             layer_architecture.append({
+    #             "layer": i + 1,
+    #             "neuron_count": neuron_count,
+    #             "activation_func": activation_func,
+    #             "cost_func": cost_func
+    #             })
 
-                break
+    #             break
 
-        print("\nRede Neural Configurada\n")
-        for layer in layer_architecture:
-            print(layer)
+    #     print("\nRede Neural Configurada\n")
+    #     for layer in layer_architecture:
+    #         print(layer)
 
-        return layer_architecture
+    #     return layer_architecture
 
 
     # Carrega parâmetros da rede
@@ -238,11 +238,11 @@ class MLP:
             self.weights[f"pesos_camada{layer_index + 1}"] = (
                     np.random.randn(current_size, input_size) * np.sqrt(2.0 / input_size)
             )
-            # ✅ CORREÇÃO: usar current_size ao invés de output_size # AQUI AQUI AQUI
+            # CORREÇÃO: usar current_size ao invés de output_size # AQUI AQUI AQUI
             self.bias[f"bias_camada{layer_index + 1}"] = np.zeros((current_size, 1))
 
-        print('weights: ', self.weights)
-        print('bias: ', self.bias)
+        # print('weights: ', self.weights)
+        # print('bias: ', self.bias)
 
     # Função Z
     def Z(self, local_weights, local_bias, local_attributes):
@@ -383,7 +383,6 @@ class MLP:
             # ATUALIZAR PESOS
             self.update_parameters(grads)
 
-            # histórico apenas UMA vez
             history['epochs'].append(epoch)
             history['loss'].append(loss)
 
@@ -398,7 +397,7 @@ class MLP:
                 print(f"Época {epoch}/{epochs} - Loss: {loss:.6f}")
 
             if patience_counter >= self.patience:
-                print(f"\n⏹ Early Stopping ativado na época {epoch} (sem melhora por {self.patience} épocas).")
+                print(f"\n Early Stopping ativado na época {epoch} (sem melhora por {self.patience} épocas).")
                 break
 
         return history
