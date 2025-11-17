@@ -46,7 +46,7 @@ mlp = MLP(
     learning_rate=0.001,
     cost_function="mse",
     patience=80,      # espera 80 épocas sem melhora
-    min_delta=1e-6    # melhora mínima
+    min_delta=1e-5    # melhora mínima
 )
 # 4. Normalização
 last_activation = layer_architecture[-1]["activation_func"].__name__
@@ -57,12 +57,12 @@ scaler_x = StandardScaler()
 X_scaled = scaler_x.fit_transform(X)
 
 # Normalização automática de y
-if last_activation in ["identity", "relu"]:
-    scaler_y = StandardScaler()
-    y_processed = scaler_y.fit_transform(y_original)
-    
-    def inverse_transform_y(y_scaled):
-        return scaler_y.inverse_transform(y_scaled)
+
+scaler_y = StandardScaler()
+y_processed = scaler_y.fit_transform(y_original)
+
+def inverse_transform_y(y_scaled):
+    return scaler_y.inverse_transform(y_scaled)
 
 
 # Dividir treino/teste
