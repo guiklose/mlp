@@ -161,64 +161,6 @@ class MLP:
         }
     }
 
-
-    # # Coleta informações da arquitetura da rede
-    # def build_network(self):
-    #     # Mapeamento de funções de ativação possíveis
-    #     activation_options = {
-    #     "1": { 'name': 'relu', 'exec_func': self.relu },
-    #     "2": { 'name': 'leaky_relu', 'exec_func': self.leaky_relu },
-    #     "3": { 'name': 'sigmoid', 'exec_func': self.sigmoid },
-    #     "4": { 'name': 'tanh', 'exec_func': self.tanh },
-    #     "5": { 'name': 'elu', 'exec_func': self.elu },
-    #     "6": { 'name': 'swish', 'exec_func': self.swish },
-    #     "7": { 'name': 'identity', 'exec_func': self.identity },
-    #     }
-
-    #     print("Neural Network Configuration\n")
-    #     num_layers = int(input("Número de Camadas?\n"))
-    #     layer_architecture = []
-
-    #     print("\nFunções de Ativação Disponíveis:")
-
-    #     for key, info in activation_options.items():
-    #         print(f"{key}. {info['name']}")
-
-    #     for i in range(num_layers):
-    #         print(f"\n--- Camada {i+1} ---")
-    #         neuron_count = int(input("Número de neurônios: "))
-
-    #         # Força o usuário a escolher uma função de ativação válida
-    #         while True:
-    #             choice = input("Escolha a função de ativação (1-7): ").strip()
-    #             if choice in activation_options:
-    #                 activation_func = activation_options[choice]['exec_func']
-    #             else:
-    #                 print("Escolha inválida! Selecione um número entre 1 e 7.")
-    #                 continue
-
-    #             # Só a última camada pede a função de custo
-    #             if i == num_layers - 1:
-    #                 cost_func = input("Função de Custo? ").strip().lower()
-    #             else:
-    #                 cost_func = None
-
-    #             layer_architecture.append({
-    #             "layer": i + 1,
-    #             "neuron_count": neuron_count,
-    #             "activation_func": activation_func,
-    #             "cost_func": cost_func
-    #             })
-
-    #             break
-
-    #     print("\nRede Neural Configurada\n")
-    #     for layer in layer_architecture:
-    #         print(layer)
-
-    #     return layer_architecture
-
-
     # Carrega parâmetros da rede
     def start_random_weights(self, input_size):
         for layer in self.layer_architecture:
@@ -298,26 +240,13 @@ class MLP:
 
         # TRATAMENTO ESPECIAL DA CAMADA DE SAÍDA
         output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
-        funcao_custo = self.cost_function
 
-        # Caso 1: REGRESSÃO (identity + mse)
-        if output_activation.__name__ == "identity" and funcao_custo == "mse":
-            de_dz = (y_pred - y_true)
-
-        # Caso 2: CLASSIFICAÇÃO BINÁRIA (sigmoid + binary_crossentropy)
-        elif output_activation.__name__ == "sigmoid" and funcao_custo == "binary_crossentropy":
-            de_dz = (y_pred - y_true)
-
-        # Caso 3: CLASSIFICAÇÃO MULTICLASSE (softmax + categorical_crossentropy)
-        elif output_activation.__name__ == "softmax" and funcao_custo == "categorical_crossentropy":
-            de_dz = (y_pred - y_true)
-
-        # Caso geral (fallback)
-        else:
-            de_da = func_derivada_custo(y_true, y_pred)
-            z_output = cache[f"Z{tamanho_camada}"]
-            da_dz = self.get_activation_derivative(output_activation, z_output)
-            de_dz = de_da * da_dz
+        de_dz = func_derivada_custo(y_true, y_pred)
+   
+        de_da = func_derivada_custo(y_true, y_pred)
+        z_output = cache[f"Z{tamanho_camada}"]
+        da_dz = self.get_activation_derivative(output_activation, z_output)
+        de_dz = de_da * da_dz
 
         # BACKPROP PARA AS CAMADAS OCULTAS
         for l in reversed(range(1, tamanho_camada + 1)):
@@ -368,7 +297,7 @@ class MLP:
         if X_train.ndim == 1:
             X_train = X_train.reshape(-1, 1)
         if y_train.ndim == 1:
-            y_train = y_train.reshape(-1, 1)
+            y_train = y_train.reshape(1, -1)
 
         for epoch in range(epochs):
             # FORWARD PASS
@@ -401,4 +330,3 @@ class MLP:
                 break
 
         return history
-
