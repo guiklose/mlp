@@ -34,9 +34,10 @@ y_original = data_csv['Performance Index'].values.reshape(-1, 1)
 
 # 3. Arquitetura da MLP
 layer_architecture = [
-    {"layer": 1, "neuron_count": 10, "activation_func": MLP.relu, "cost_func": None},
-    {"layer": 2, "neuron_count": 10, "activation_func": MLP.relu, "cost_func": None},
-    {"layer": 3, "neuron_count": 1,  "activation_func": MLP.identity, "cost_func": "mse"},
+    {"layer": 1, "neuron_count": 100, "activation_func": MLP.relu, "cost_func": None},
+    {"layer": 2, "neuron_count": 80, "activation_func": MLP.relu, "cost_func": None},
+    {"layer": 3, "neuron_count": 3, "activation_func": MLP.relu, "cost_func": None},
+    {"layer": 4, "neuron_count": 1,  "activation_func": MLP.identity, "cost_func": "mse"},
 ]
 
 mlp = MLP(
