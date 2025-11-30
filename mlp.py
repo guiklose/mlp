@@ -3,13 +3,15 @@ import matplotlib.pyplot as plt
 
 
 class MLP:
-    def __init__(self, layer_architecture, input_size, learning_rate=0.01, cost_function='mse'):
+    def __init__(self, layer_architecture, input_size, learning_rate, cost_function, patience, min_delta):
         self.layer_architecture = layer_architecture
         self.learning_rate = learning_rate
         self.cost_function = cost_function
         self.weights = {}
         self.bias = {}
         self.start_random_weights(input_size)
+        self.patience = patience
+        self.min_delta = min_delta     
 
 
 # Funcoes de Ativacao
@@ -140,7 +142,6 @@ class MLP:
     @staticmethod
     def categorical_crossentropy_derivative(y_true, y_pred):
         """Derivada da Entropia Cruzada Categórica (com softmax)"""
-        # Quando usa softmax + categorical crossentropy, a derivada simplifica para:
         return y_pred - y_true
 
 
@@ -160,64 +161,6 @@ class MLP:
         }
     }
 
-    # Mapeamento de funções de ativação possíveis
-    activation_options = {
-    "1": { 'name': 'relu', 'exec_func': relu },
-    "2": { 'name': 'leaky_relu', 'exec_func': leaky_relu },
-    "3": { 'name': 'sigmoid', 'exec_func': sigmoid },
-    "4": { 'name': 'tanh', 'exec_func': tanh },
-    "5": { 'name': 'elu', 'exec_func': elu },
-    "6": { 'name': 'swish', 'exec_func': swish },
-    "7": { 'name': 'identity', 'exec_func': identity },
-    }
-
-
-    # Coleta informações da arquitetura da rede
-    def build_network(self):
-        print("Neural Network Configuration\n")
-        num_layers = int(input("Número de Camadas?\n"))
-        layer_architecture = []
-
-        print("\nFunções de Ativação Disponíveis:")
-
-        for key, info in activation_options.items():
-            print(f"{key}. {info['name']}")
-
-        for i in range(num_layers):
-            print(f"\n--- Camada {i+1} ---")
-            neuron_count = int(input("Número de neurônios: "))
-
-            # Força o usuário a escolher uma função de ativação válida
-            while True:
-                choice = input("Escolha a função de ativação (1-7): ").strip()
-                if choice in activation_options:
-                    activation_func = activation_options[choice]['exec_func']
-                else:
-                    print("⚠️ Escolha inválida! Selecione um número entre 1 e 7.")
-                    continue
-
-                # Só a última camada pede a função de custo
-                if i == num_layers - 1:
-                    cost_func = input("Função de Custo? ").strip().lower()
-                else:
-                    cost_func = None
-
-                layer_architecture.append({
-                "layer": i + 1,
-                "neuron_count": neuron_count,
-                "activation_func": activation_func,
-                "cost_func": cost_func
-                })
-
-                break
-
-        print("\nRede Neural Configurada\n")
-        for layer in layer_architecture:
-            print(layer)
-
-        return layer_architecture
-
-
     # Carrega parâmetros da rede
     def start_random_weights(self, input_size):
         for layer in self.layer_architecture:
@@ -231,16 +174,17 @@ class MLP:
             else:
                 input_size = self.layer_architecture[layer_index - 1]['neuron_count']
 
-            output_size = self.layer_architecture[layer_index]['neuron_count']
+            current_size = layer['neuron_count']
 
             # Instanciar pesos e bias aleatorias para salvar para uso futuro
-            self.weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * 0.01
-            self.bias[f"bias_camada{layer_index + 1}"] = np.zeros((output_size, 1))
-        # Para ReLU, use:
-        self.weights[f"pesos_camada{layer_index + 1}"] = np.random.randn(output_size, input_size) * np.sqrt(2.0 / input_size)
+            self.weights[f"pesos_camada{layer_index + 1}"] = (
+                    np.random.randn(current_size, input_size) * np.sqrt(2.0 / input_size)
+            )
+            # CORREÇÃO: usar current_size ao invés de output_size # AQUI AQUI AQUI
+            self.bias[f"bias_camada{layer_index + 1}"] = np.zeros((current_size, 1))
 
-        print('weights: ', self.weights)
-        print('bias: ', self.bias)
+        # print('weights: ', self.weights)
+        # print('bias: ', self.bias)
 
     # Função Z
     def Z(self, local_weights, local_bias, local_attributes):
@@ -265,14 +209,6 @@ class MLP:
 
 
     def get_activation_derivative(self, activation_func, Z):
-        """
-        Retorna a derivada da função de ativação aplicada em Z
-        Args:
-            activation_func: função de ativação
-            Z: valores de entrada da função de ativação
-        Returns:
-            derivada: valores da derivada
-        """
         func_name = activation_func.__name__
 
         derivative_map = {
@@ -292,22 +228,9 @@ class MLP:
             raise ValueError(f"Derivada não encontrada para função: {func_name}")
 
    
-    def backpropagation(self, cache, y_true, y_pred, cost_derivative):
-        """
-        Calcula os gradientes usando backpropagation
-        Args:
-            cache: dicionário com Z e A de cada camada (do feedforward)
-            weights: dicionário com pesos de cada camada
-            bias: dicionário com bias de cada camada
-            layer_architecture: lista com configuração das camadas
-            y_true: valor real/esperado
-            y_pred: predição da rede
-            cost_derivative: função derivada do custo
-        Returns:
-            grads: dicionário com gradientes dW e dbias de cada camada
-        """
+    def backpropagation(self, cache, y_true, y_pred, func_derivada_custo):
         grads = {}
-        num_layer = len(self.layer_architecture)
+        tamanho_camada = len(self.layer_architecture)
 
         # Garantir que y_true e y_pred sejam matrizes coluna
         if y_true.ndim == 1:
@@ -315,58 +238,49 @@ class MLP:
         if y_pred.ndim == 1:
             y_pred = y_pred.reshape(-1, 1)
 
-        # Inicio: ERRO NA CAMADA DE SAÍDA
-        # Derivada da função de custo
-        dE_dA = cost_derivative(y_true, y_pred)
+        # TRATAMENTO ESPECIAL DA CAMADA DE SAÍDA
+        output_activation = self.layer_architecture[tamanho_camada - 1]['activation_func']
 
-        # Pegar a função de ativação da última camada
-        output_activation = self.layer_architecture[num_layer - 1]['activation_func']
+        de_dz = func_derivada_custo(y_true, y_pred)
+   
+        de_da = func_derivada_custo(y_true, y_pred)
+        z_output = cache[f"Z{tamanho_camada}"]
+        da_dz = self.get_activation_derivative(output_activation, z_output)
+        de_dz = de_da * da_dz
 
-        # Derivada da ativação da última camada
-        Z_output = cache[f"Z{num_layer}"]
-        dA_dZ = self.get_activation_derivative(output_activation, Z_output)
+        # BACKPROP PARA AS CAMADAS OCULTAS
+        for l in reversed(range(1, tamanho_camada + 1)):
 
-        # Erro na última camada (combinando custo + ativação)
-        dE_dZ = dE_dA * dA_dZ
-
-        # 2. BACKPROPAGATION CAMADA POR CAMADA
-        for l in reversed(range(1, num_layer + 1)):
-            # Ativação da camada anterior
             Activacion_prev = cache[f"A{l-1}"]
 
-            # 2.1 GRADIENTES DOS PESOS E BIAS
-            # dE/dW = dE/dZ @ A_prev^T
-            grads[f"dW{l}"] = np.dot(dE_dZ, Activacion_prev.T)
-            # dE/db = sum(dE/dZ) - soma ao longo dos exemplos (se batch)
-            grads[f"db{l}"] = np.sum(dE_dZ, axis=1, keepdims=True)  
+            grads[f"dW{l}"] = np.dot(de_dz, Activacion_prev.T)
+            grads[f"db{l}"] = np.sum(de_dz, axis=1, keepdims=True)
 
-            # 2.2 PROPAGAR ERRO PARA CAMADA ANTERIOR
-            if l > 1:  # Não precisa calcular para a camada de entrada
-                # dE/dA_prev = W^T @ dE/dZ
-                W =self. weights[f"pesos_camada{l}"]
-                dE_dA_prev = np.dot(W.T, dE_dZ)
-                # Derivada da ativação da camada anterior
-                Z_prev = cache[f"Z{l-1}"]
+            if l > 1:
+                peso = self.weights[f"pesos_camada{l}"]
+                de_da_prev = np.dot(peso.T, de_dz)
+
+                z_prev = cache[f"Z{l-1}"]
                 activation_prev = self.layer_architecture[l - 2]['activation_func']
-                dA_dZ_prev = self.get_activation_derivative(activation_prev, Z_prev)
+                da_dz_prev = self.get_activation_derivative(activation_prev, z_prev)
 
-                # Erro para próxima iteração
-                dE_dZ = dE_dA_prev * dA_dZ_prev
+                de_dz = de_da_prev * da_dz_prev
 
         return grads
 
-
-    def update_parameters(self, grads):
-        """
-        Atualiza pesos usando gradiente descendente
-        """
+        
+    def update_parameters(self, grads, clip_value=5.0):
         length_weight = len(self.weights)
 
         for l in range(1, length_weight + 1):
+            # Aplicar gradient clipping
+            grads[f"dW{l}"] = np.clip(grads[f"dW{l}"], -clip_value, clip_value)
+            grads[f"db{l}"] = np.clip(grads[f"db{l}"], -clip_value, clip_value)
+            
             # Atualizar PESOS
-           self. weights[f"pesos_camada{l}"] -= self.learning_rate * grads[f"dW{l}"]
+            self.weights[f"pesos_camada{l}"] -= self.learning_rate * grads[f"dW{l}"]
             # Atualizar BIAS
-           self. bias[f"bias_camada{l}"] -= self.learning_rate * grads[f"db{l}"]
+            self.bias[f"bias_camada{l}"] -= self.learning_rate * grads[f"db{l}"]
 
         return self.weights, self.bias
 
@@ -376,31 +290,43 @@ class MLP:
         loss_func = self.cost_functions[self.cost_function]['loss']
         loss_derivative = self.cost_functions[self.cost_function]['derivative']
         history = {'epochs': [], 'loss': []}
+        best_loss = float("inf")
+        patience_counter = 0
 
         # Garantir formato
         if X_train.ndim == 1:
             X_train = X_train.reshape(-1, 1)
         if y_train.ndim == 1:
-            y_train = y_train.reshape(-1, 1)
+            y_train = y_train.reshape(1, -1)
 
         for epoch in range(epochs):
-            # ===== 1. FORWARD PASS =====
+            # FORWARD PASS
             y_pred, cache = self.feedforward(X_train)
 
-            # ===== 2. CALCULAR ERRO =====
+            # CALCULAR ERRO
             loss = loss_func(y_train, y_pred)
-            history['loss'].append(loss)
-            history['epochs'].append(epoch)
-
-            # ===== 3. BACKWARD PASS =====
+            
+            # BACKWARD PASS
             grads = self.backpropagation(cache, y_train, y_pred, loss_derivative)            
-            # ===== 4. ATUALIZAR PESOS =====
+            
+            # ATUALIZAR PESOS
             self.update_parameters(grads)
 
             history['epochs'].append(epoch)
             history['loss'].append(loss)
 
+            # EARLY STOPPING - evitar overfitting 
+            if loss < best_loss - self.min_delta:
+                best_loss = loss
+                patience_counter = 0
+            else:
+                patience_counter += 1
+
             if verbose and epoch % 100 == 0:
                 print(f"Época {epoch}/{epochs} - Loss: {loss:.6f}")
+
+            if patience_counter >= self.patience:
+                print(f"\n Early Stopping ativado na época {epoch} (sem melhora por {self.patience} épocas).")
+                break
 
         return history
